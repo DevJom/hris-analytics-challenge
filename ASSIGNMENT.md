@@ -12,15 +12,12 @@ If you run out of time, open a draft pull request with what you have and a list 
 
 ## Getting started
 
-1. Open the template repo: <https://github.com/DevJom/hris-analytics-challenge>
-2. Click **Use this template**, then **Create a new repository**.
-3. Make your copy **private**.
-4. In your copy, go to **Settings → Collaborators** and invite **DevJom**.
-5. Clone your copy and follow [README.md](README.md) to set it up.
+1. Fork the repo: <https://github.com/DevJom/hris-analytics-challenge>. Your fork and your pull requests are public.
+2. Clone your fork and follow [README.md](README.md) to set it up.
 
 ## The issues
 
-The issues are in the **template repo**: <https://github.com/DevJom/hris-analytics-challenge/issues>
+The issues are in the main repo: <https://github.com/DevJom/hris-analytics-challenge/issues>
 
 | Issue | Required? |
 |---|---|
@@ -35,12 +32,15 @@ Do the required issues first. Do the bonus issue if you have time.
 
 ## How to work
 
-- Make **one branch and one pull request per issue**, in your own copy. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- Each pull request must link its issue by **full URL**, for example `https://github.com/DevJom/hris-analytics-challenge/issues/1`.
+- Make **one branch and one pull request per issue**. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Make each branch in your fork, from the latest `dev`.
+- Open each pull request into `dev` of `DevJom/hris-analytics-challenge`.
+- Start the pull request title with your GitHub username, for example `[your-username] Issue 1: Pay summary per pay period`.
+- Link the issue with `Refs #1` (use the issue's number). **Do not use `Closes`, `Fixes` or `Resolves`.** Those words would close the issue for every candidate.
 - Fill in every section of the pull request template.
-- Keep CI green.
+- Keep CI green. Your first pull request's checks wait until the maintainer allows them to run. Run lint, type check and tests on your machine in the meantime.
 - Update the docs when you change how something works.
-- You may merge your pull requests into `main` in your copy when they are ready, or leave them open. Either is fine.
+- Only the maintainer merges. You cannot merge, and you don't need to. Pull requests may be closed after review without being merged. That is normal.
 
 ## Using AI
 
@@ -72,7 +72,7 @@ This is an existing codebase, written by other people. If you see something else
 
 ## When you are done
 
-Send DevJom the link to your private copy. We will run it on our own machine by following your README.
+Send DevJom the links to your pull requests. We will run them on our own machine by following your README.
 
 After that, we may invite you to an optional 20-minute call. You will walk us through one pull request and make a small change live, with AI.
 
