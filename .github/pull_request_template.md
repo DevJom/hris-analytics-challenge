@@ -4,7 +4,9 @@
 
 ## Linked issue
 
-<!-- The full URL of the issue, for example https://github.com/DevJom/hris-analytics-challenge/issues/1 -->
+<!-- Put the issue number after the #. Do not use Closes, Fixes or Resolves: they would close the issue for everyone. -->
+
+Refs #
 
 ## How to test it
 

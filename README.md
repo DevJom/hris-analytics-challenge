@@ -16,7 +16,7 @@ All people, companies and numbers in this project are made up.
 | `docs/` | Data dictionary, payroll rules, metric definitions and architecture. |
 | `docker-compose.yml` | Starts the database and the API. |
 
-Read [ASSIGNMENT.md](ASSIGNMENT.md) for the task.
+Read [ASSIGNMENT.md](ASSIGNMENT.md) for the task. To work on it, fork this repo and open pull requests into its `dev` branch, as [CONTRIBUTING.md](CONTRIBUTING.md) explains.
 
 ## What you need
 
@@ -29,7 +29,7 @@ These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
 ## Set up
 
-Run every command from the repo's root folder unless a step says otherwise.
+Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
 1. Create the API settings file:
 
