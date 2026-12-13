@@ -50,3 +50,8 @@ The total `duration_seconds` ÷ 60 of `app_usage` rows with category `restricted
 ### Approved overtime hours (`approved_overtime_hours`, hours, lower is better)
 
 The total length (end_at − start_at) of overtime requests with status `approved`, by `shift_date`.
+
+
+## Team performance dashboard
+
+Messages sent count stored message rows by Manila send date. Chat moderation and app usage follow the goal definitions. Reply averages pool qualifying replies for the scope. Active and idle totals use the shift's Manila start date, including overnight shifts. A missing clock-out uses the scheduled shift end. Each idle period that starts while clocked in counts in full.

@@ -329,6 +329,7 @@ model Message {
   replies          Message[]                @relation("Replies")
   restrictedEvents RestrictedMessageEvent[]
 
+  @@index([senderId, sentAt])
   @@map("messages")
 }
 

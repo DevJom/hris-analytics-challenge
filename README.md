@@ -101,6 +101,10 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 | `GET /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD` | Messages sent and idle minutes per day |
 | `GET /payroll/preview?employeeId=&periodId=` | Pay for one employee and one pay period |
 
+## Team performance
+
+Use Dashboard to filter by a Philippine date range and department. Select a team or person to see its daily trend. The API is `GET /dashboard?from=2026-11-01&to=2026-11-30&departmentId=1`, with the department optional. HR and admins see all teams, team leads see teams they lead and their own activity, and employees see their own activity.
+
 ## Everyday commands
 
 | Command | Where | What it does |
@@ -138,3 +142,5 @@ Or run `docker compose exec db psql -U hris -d hris`.
 
 The company is in the Philippines. Business dates use Philippine time (Asia/Manila, UTC+08:00).
 The database stores timestamps with their time zone.
+
+To check dashboard boundaries and request times against the full seed, run `TEST_SEEDED_ANALYTICS=1 npm test -- dashboard` from `api/` with `DATABASE_URL` exported.
