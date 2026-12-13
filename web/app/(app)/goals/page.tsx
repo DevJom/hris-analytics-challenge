@@ -16,8 +16,12 @@ interface Goal {
 
 const decimal = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
 const field = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm';
-const metricValue = (amount: number, unit: string) =>
-  unit === 'percent' ? `${decimal.format(amount)}%` : `${decimal.format(amount)} ${unit}`;
+function metricValue(amount: number, unit: string) {
+  const value = decimal.format(amount);
+  if (unit === 'percent') return `${value}%`;
+  if (unit === 'count') return value;
+  return `${value} ${amount === 1 ? unit.replace(/s$/, '') : unit}`;
+}
 
 export default async function GoalsPage({ searchParams }: {
   searchParams: Promise<{ month?: string; teamId?: string }>;
