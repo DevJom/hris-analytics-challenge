@@ -63,6 +63,13 @@ export async function paySummary(periodId: number, employeeId?: number) {
                 OR: [{ endDate: null }, { endDate: { gte: period.startDate } }],
               },
         },
+        orderBy: { employeeNo: "asc" },
+        include: {
+          shiftAssignments: {
+            include: { shift: true },
+            orderBy: { effectiveFrom: "asc" },
+          },
+        },
       });
 
       const ids = employees.map(({ id }) => id);
