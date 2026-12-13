@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3">
           <span className="font-semibold text-teal-700">Kalinaw HRIS</span>
           <nav className="flex gap-4 text-sm">
             <Link href="/employees" className="text-slate-700 hover:text-teal-700">
@@ -31,13 +31,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/dashboard" className="text-slate-700 hover:text-teal-700">
               Dashboard
             </Link>
+            {(me.role === 'hr' || me.role === 'admin') && (
+              <Link href="/payroll" className="text-slate-700 hover:text-teal-700">Payroll</Link>
+            )}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
+          <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
             <span className="text-slate-600">
               {fullName(me.employee)} · {roleLabel(me.role)}
             </span>
             <form action={logout}>
-              <button type="submit" className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100">
+              <button type="submit" className="whitespace-nowrap rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100">
                 Sign out
               </button>
             </form>

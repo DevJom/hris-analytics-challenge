@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE } from './lib/constants';
 
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/payroll/export') return NextResponse.next();
   const signedIn = request.cookies.has(SESSION_COOKIE);
   const onLogin = request.nextUrl.pathname === '/login';
   if (!signedIn && !onLogin) return NextResponse.redirect(new URL('/login', request.url));

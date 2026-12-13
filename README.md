@@ -106,6 +106,10 @@ The summary returns `{ period, rows: [{ employee, pay }] }`. Amounts are JSON nu
 
 On a full seed, run `TEST_SEEDED_PAYROLL=1 npm test -- payroll-summary` from `api/` with `DATABASE_URL` exported to reconcile closed periods and time the HTTP responses.
 
+## Payroll page
+
+Sign in as HR or admin and open Payroll. Pick a period to see employee pay and period totals. Select a name for the payslip and use Download CSV to export its period. The CSV has one row per employee and all money columns in pesos with two decimal places. The web export uses the same authorization as `GET /payroll/summary`. Periods come from `GET /payroll/periods`, which also requires HR or admin.
+
 ## Everyday commands
 
 | Command | Where | What it does |
