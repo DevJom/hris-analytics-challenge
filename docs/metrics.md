@@ -50,3 +50,8 @@ The total `duration_seconds` ÷ 60 of `app_usage` rows with category `restricted
 ### Approved overtime hours (`approved_overtime_hours`, hours, lower is better)
 
 The total length (end_at − start_at) of overtime requests with status `approved`, by `shift_date`.
+
+
+## Monthly goal results
+
+Team count denominators include each team member whose employment overlaps the selected month, including members with zero qualifying events. Results use unrounded values for status. An actual with an empty denominator displays as zero, including average reply time for a subject with no qualifying replies.

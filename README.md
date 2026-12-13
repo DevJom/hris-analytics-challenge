@@ -101,6 +101,10 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 | `GET /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD` | Messages sent and idle minutes per day |
 | `GET /payroll/preview?employeeId=&periodId=` | Pay for one employee and one pay period |
 
+## Monthly goals
+
+Open Goals and choose a month and team. The API is `GET /goals?month=2026-11&teamId=1`, with the team optional. Employees see their personal goals. Team leads see their own goals plus team and personal goals for teams they lead. HR and admins see every goal.
+
 ## Everyday commands
 
 | Command | Where | What it does |
@@ -138,3 +142,5 @@ Or run `docker compose exec db psql -U hris -d hris`.
 
 The company is in the Philippines. Business dates use Philippine time (Asia/Manila, UTC+08:00).
 The database stores timestamps with their time zone.
+
+To verify monthly goal calculations and role visibility against the full seed, run `TEST_SEEDED_GOALS=1 npm test -- goals` from `api/` with `DATABASE_URL` exported.
