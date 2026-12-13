@@ -31,10 +31,12 @@ These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
 Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
-1. Create the API settings file:
+1. Create the API settings file and generate a personal information key once:
 
    ```sh
-   cp api/.env.example api/.env
+   if [ ! -e api/.env ]; then
+     (umask 077; cp api/.env.example api/.env; printf '\nPII_ENCRYPTION_KEY=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >> api/.env)
+   fi
    ```
 
 2. Start the database and the API. The first run downloads and builds images, so it takes a few minutes.
@@ -97,9 +99,19 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 | `POST /auth/login` | Signs in. Body: `{ "email": "...", "password": "..." }`. Returns a token |
 | `GET /auth/me` | The signed-in user |
 | `GET /employees?search=` | Lists employees. `search` matches name, employee number or email |
-| `GET /employees/:id` | One employee |
+| `GET /employees/:id` | One employee, with audited personal fields when the current role permits |
 | `GET /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD` | Messages sent and idle minutes per day |
 | `GET /payroll/preview?employeeId=&periodId=` | Pay for one employee and one pay period |
+
+## Personal information
+
+The directory returns work profile fields. Employee detail includes full personal and emergency contact information for HR and for employees viewing their own record. Admins see masked fields for every employee. Team leads see masked fields within their own team. Other detail requests return the work profile. The employee directory does not expose salary.
+
+Keep `PII_ENCRYPTION_KEY` in an environment secret store or restricted local `api/.env`. Use the same 64-hex-character key for the API, migration and seed. Before upgrading an existing database, configure the key and an independent JWT secret, then restart with migrations enabled. The migration encrypts the existing fields and rewrites the affected tables. Historical backups, WAL and storage snapshots may still hold historical plaintext. Treat them as sensitive. Use a trusted database and TLS for remote database connections because pgcrypto decrypts server-side. Preserve the key across restarts and restore it with the database. Changing it independently of the ciphertext prevents reads.
+
+The seed loader stages the synthetic CSV rows in temporary tables and persists ciphertext. Each successful detail response with sensitive fields records the viewer, subject and timestamp. Seed reload is destructive and resets the audit log along with the seeded users.
+
+On a disposable encrypted seed, run `TEST_SEEDED_PII=1 npm test -- personal-info` from `api/` with the matching `DATABASE_URL` and `PII_ENCRYPTION_KEY` exported.
 
 ## Everyday commands
 

@@ -1,3 +1,5 @@
+process.env.JWT_SECRET = 'test-only-signing-material';
+
 import { describe, expect, it } from 'vitest';
 import { signToken, verifyToken } from '../src/lib/auth.js';
 

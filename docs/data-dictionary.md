@@ -61,7 +61,7 @@ The Prisma schema is in `api/prisma/schema.prisma`. Prisma uses camelCase names 
 
 ### employee_personal_info (100 rows, one per employee)
 
-Personal and sensitive details. All values are made up but use real formats.
+The database stores the personal fields below as one encrypted `ciphertext` value per employee. The field list describes its decrypted payload. Emergency contacts similarly store the contact fields in ciphertext, with IDs kept as relational keys. The seed CSV files use fictional values in real formats. `personal_info_views` holds `viewer_user_id`, `subject_employee_id` and `viewed_at` for each sensitive detail view.
 
 | Column | Type | Meaning |
 |---|---|---|
