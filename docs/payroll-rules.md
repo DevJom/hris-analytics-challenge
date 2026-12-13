@@ -184,3 +184,10 @@ Rates:
 ## Where the settings live
 
 The `payroll_settings` table holds these numbers as JSON: workdays per year, contribution rates, the tax table, overtime multipliers, the night premium and holiday premiums.
+
+
+## Period summary
+
+Closed summaries include employees with a stored payslip. All stored amounts and counters come from that payslip. Hours worked and review dates are derived from attendance and the schedule. The review date list reflects current logs, so a corrected log can differ from the stored review count.
+
+Open summaries include employees whose employment dates overlap the period, including employees who have already left. Hours worked are clocked scheduled minutes less the break, plus payable overtime. Overlapping approved overtime requests pay the same clocked minute once. A missing clock-out uses the scheduled shift end as an upper bound for overtime as well as scheduled work. Durations count complete minutes.

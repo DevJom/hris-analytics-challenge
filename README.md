@@ -100,6 +100,11 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 | `GET /employees/:id` | One employee |
 | `GET /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD` | Messages sent and idle minutes per day |
 | `GET /payroll/preview?employeeId=&periodId=` | Pay for one employee and one pay period |
+| `GET /payroll/summary?periodId=9` | Pay for the entire period. HR and admin only |
+
+The summary returns `{ period, rows: [{ employee, pay }] }`. Amounts are JSON numbers in pesos rounded to centavos. Period dates and review dates are Manila calendar dates. Expect 400 for a missing or invalid ID, 404 for an unknown period, 401 without a session and 403 for roles outside HR and admin.
+
+On a full seed, run `TEST_SEEDED_PAYROLL=1 npm test -- payroll-summary` from `api/` with `DATABASE_URL` exported to reconcile closed periods and time the HTTP responses.
 
 ## Everyday commands
 
