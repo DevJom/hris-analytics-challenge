@@ -9,18 +9,22 @@ export interface SessionUser {
   role: Role;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'kalinaw-hris-secret';
+function jwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET is required.');
+  return secret;
+}
 const TOKEN_TTL = '8h';
 
 export function signToken(user: SessionUser): string {
-  return jwt.sign({ employeeId: user.employeeId, role: user.role }, JWT_SECRET, {
+  return jwt.sign({ employeeId: user.employeeId, role: user.role }, jwtSecret(), {
     subject: String(user.userId),
     expiresIn: TOKEN_TTL,
   });
 }
 
 export function verifyToken(token: string): SessionUser {
-  const payload = jwt.verify(token, JWT_SECRET) as jwt.JwtPayload;
+  const payload = jwt.verify(token, jwtSecret()) as jwt.JwtPayload;
   return { userId: Number(payload.sub), employeeId: payload.employeeId, role: payload.role };
 }
 

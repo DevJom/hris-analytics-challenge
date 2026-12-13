@@ -31,19 +31,21 @@ These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
 Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
-1. Create the API settings file:
+1. Generate local secrets in the root `.env` once. Preserve the file while the database volume exists.
 
    ```sh
-   cp api/.env.example api/.env
+   if [ ! -e .env ]; then
+     (umask 077; printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
+   fi
    ```
 
 2. Start the database and the API. The first run downloads and builds images, so it takes a few minutes.
 
    ```sh
-   docker compose up -d --build
+   docker compose up -d --build --wait
    ```
 
-3. Check that the API is up. Open <http://localhost:4000/health> in a browser, or run:
+3. Compose waits for PostgreSQL readiness, successful migrations and API health. Check the API. Open <http://localhost:4000/health> in a browser, or run:
 
    ```sh
    curl http://localhost:4000/health
@@ -68,7 +70,7 @@ Clone your fork first. Run every command from the repo's root folder unless a st
    ```sh
    cd web
    cp .env.example .env.local
-   npm install
+   npm ci
    npm run dev
    ```
 
@@ -118,13 +120,19 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 You may want to run the API on your machine while you work on it.
 
 1. Stop the API container: `docker compose stop api`
-2. In `api/.env`, change `@db:5432` to `@localhost:5433`.
-3. In `api/`, run `npm install`, then `npm run dev`.
+2. Copy `api/.env.example` to `api/.env`. Set `DATABASE_URL` to `postgresql://hris:<POSTGRES_PASSWORD>@localhost:5433/hris` and `JWT_SECRET` to the value in the root `.env`.
+3. In `api/`, run `npm ci`, then `npm run dev`.
 
 ### Connect to the database
 
-Use any PostgreSQL client with host `localhost`, port `5433`, database `hris`, user `hris`, password `hris_password`.
+Use any PostgreSQL client with host `localhost`, port `5433`, database `hris`, user `hris`, password from the root `.env`.
 Or run `docker compose exec db psql -U hris -d hris`.
+
+## Container deployment
+
+Supply `POSTGRES_PASSWORD` and `JWT_SECRET` through deployment secrets or an untracked Compose environment file. Use a URL-safe database password, such as the generated hex value above. Compose injects credentials at runtime. Keep the database and API on the loopback interface and place any public web endpoint behind HTTPS. PostgreSQL initializes its password on an empty volume; to rotate an existing password, update the database role and deployment secret together.
+
+The migration service runs once as the unprivileged Node user after the database is healthy. The API starts only after it exits successfully. The API runtime contains compiled code and production dependencies. The separate migration target carries the Prisma CLI and migration files.
 
 ## Documentation
 
