@@ -2,7 +2,8 @@ import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import { expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { dashboardValues, dailyMetrics, emptyTotals, pool } from '../src/analytics/metrics.js';
+import { dashboardValues, dailyMetrics, emptyTotals, groupValues, pool } from '../src/analytics/metrics.js';
+import { employedDuring } from '../src/routes/dashboard.js';
 import { prisma } from '../src/db.js';
 import { signToken, type Role } from '../src/lib/auth.js';
 
@@ -13,6 +14,24 @@ it('pools replies and calculates the active/idle split', () => {
     { ...employee, replies: 1, replySeconds: 120, clockSeconds: 500, idleSeconds: 100 },
     { ...employee, replies: 4, replySeconds: 40, clockSeconds: 1000, idleSeconds: 400 },
   ]))).toMatchObject({ averageReplySeconds: 32, activeSeconds: 1000, idleSeconds: 500 });
+});
+
+it('averages only restricted metrics across the entire eligible roster', () => {
+  const totals = { ...emptyTotals(), messages: 10, restrictedMessages: 5, restrictedSeconds: 90 };
+  expect(groupValues(totals, 2)).toMatchObject({ messages: 10, restrictedMessages: 2.5, restrictedSeconds: 45 });
+  expect(groupValues(emptyTotals(), 0).restrictedMessages).toBeNull();
+});
+
+it('includes hire and end dates and excludes days outside employment', () => {
+  const before = new Date('2026-06-30');
+  const hireDate = new Date('2026-07-01');
+  const endDate = new Date('2026-07-10');
+  const after = new Date('2026-07-11');
+  const member = { hireDate, endDate };
+  expect(employedDuring(member, before, before)).toBe(false);
+  expect(employedDuring(member, before, hireDate)).toBe(true);
+  expect(employedDuring(member, endDate, after)).toBe(true);
+  expect(employedDuring(member, after, after)).toBe(false);
 });
 
 it.skipIf(!process.env.TEST_SEEDED_ANALYTICS)('checks Manila boundaries, reply eligibility, roles and filter timing', async () => {
@@ -94,11 +113,43 @@ it.skipIf(!process.env.TEST_SEEDED_ANALYTICS)('checks Manila boundaries, reply e
     expect(team.data.teams.map((row: { id: number }) => row.id).sort()).toEqual(led.map(({ id }) => id).sort());
     expect((await filter('from=2025-01-01&to=2025-01-31', hr)).data.hasActivity).toBe(false);
 
+    const june = await filter('from=2026-06-01&to=2026-06-30&teamId=1', hr);
+    expect(june.data.people).not.toContainEqual(expect.objectContaining({ id: 97 }));
+    // Independent seed counts on either side of employee 97's hire date.
+    const july = await filter('from=2026-07-05&to=2026-07-06&teamId=1', hr);
+    expect(july.data.trend[0].restrictedMessages).toBeCloseTo(7 / 11);
+    expect(july.data.trend[1].restrictedMessages).toBeCloseTo(10 / 12);
+    const person = await filter('from=2026-07-05&to=2026-07-06&teamId=1&personId=97', hr);
+    expect(person.data.selectedPerson.id).toBe(97);
+    expect(person.data.trend[0].restrictedMessages).toBeNull();
+    expect(person.data.trend[1].restrictedMessages).toBe(person.data.people.find((row: { id: number }) => row.id === 97).restrictedMessages);
+
+    const care = await filter(`${month}&teamId=1`, hr);
+    expect(care.data.selectedTeam.id).toBe(1);
+    expect(care.data.teams.find((row: { id: number }) => row.id === 1).restrictedMessages).toBeCloseTo(332 / 12);
+    const [expectedApps] = await prisma.$queryRaw<{ seconds: number }[]>`
+      SELECT sum(a.duration_seconds)::float8 / 12 AS seconds FROM app_usage a
+      JOIN employees e ON a.employee_id = e.id
+      WHERE e.team_id = 1 AND a.category = 'restricted'
+        AND a.started_at >= '2026-11-01 00:00:00+08' AND a.started_at < '2026-12-01 00:00:00+08'
+        AND (a.started_at AT TIME ZONE 'Asia/Manila')::date BETWEEN e.hire_date AND COALESCE(e.end_date, 'infinity')
+    `;
+    expect(care.data.teams.find((row: { id: number }) => row.id === 1).restrictedSeconds).toBeCloseTo(expectedApps.seconds);
+
     for (const query of [month, `${month}&departmentId=1`, 'from=2026-06-01&to=2026-11-30']) {
       const result = await filter(query, hr);
       expect(result.status).toBe(200);
       expect(result.data.hasActivity).toBe(true);
       expect(result.ms).toBeLessThan(2000);
+      if (query.startsWith('from=2026-06')) {
+        expect(result.data.trend).toHaveLength(183);
+        const [all] = await prisma.$queryRaw<{ messages: number }[]>`
+          SELECT count(*)::int AS messages FROM messages m JOIN employees e ON e.id = m.sender_id
+          WHERE (m.sent_at AT TIME ZONE 'Asia/Manila')::date BETWEEN e.hire_date AND COALESCE(e.end_date, 'infinity')
+            AND m.sent_at >= '2026-06-01 00:00:00+08' AND m.sent_at < '2026-12-01 00:00:00+08'
+        `;
+        expect(result.data.trend.reduce((sum: number, row: { messages: number }) => sum + row.messages, 0)).toBe(all.messages);
+      }
     }
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

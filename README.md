@@ -103,7 +103,7 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 
 ## Team performance
 
-Use Dashboard to filter by a Philippine date range and department. Select a team or person to see its daily trend. The API is `GET /dashboard?from=2026-11-01&to=2026-11-30&departmentId=1`, with the department optional. HR and admins see all teams, team leads see teams they lead and their own activity, and employees see their own activity.
+Use Dashboard to filter by a Philippine date range and department. Select a team or person to see its daily trend. Team and group trends show restricted messages and restricted app minutes per member. Individual rows show totals. The range includes anyone employed during it, and each trend day uses that day’s roster. See [dashboard metrics](docs/metrics.md#team-performance-dashboard). The API is `GET /dashboard?from=2026-11-01&to=2026-11-30&departmentId=1`, with the department optional. HR and admins see all teams, team leads see teams they lead and their own activity, and employees see their own activity.
 
 ## Everyday commands
 

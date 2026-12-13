@@ -39,6 +39,15 @@ export function dashboardValues(totals: Totals) {
   };
 }
 
+// Goal tracking also uses workedDays and lateDays from the shared daily query.
+export function groupValues(totals: Totals, members: number) {
+  return {
+    ...dashboardValues(totals),
+    restrictedMessages: members ? totals.restrictedMessages / members : null,
+    restrictedSeconds: members ? totals.restrictedSeconds / members : null,
+  };
+}
+
 export async function dailyMetrics(ids: number[], from: string, to: string): Promise<MetricDay[]> {
   if (!ids.length) return [];
   return prisma.$queryRaw`

@@ -55,3 +55,7 @@ The total length (end_at − start_at) of overtime requests with status `approve
 ## Team performance dashboard
 
 Messages sent count stored message rows by Manila send date. Chat moderation and app usage follow the goal definitions. Reply averages pool qualifying replies for the scope. Active and idle totals use the shift's Manila start date, including overnight shifts. A missing clock-out uses the scheduled shift end. Each idle period that starts while clocked in counts in full.
+
+The people table includes anyone employed for at least one day of the selected range. Hire and end dates are inclusive. A team’s restricted message count and restricted app minutes are averages per eligible member, including members with zero events. For the range, count each eligible member once. For a daily group trend, use only members employed on that day. With no eligible members, both restricted metrics display a dash. Individual rows and individual trends show totals for employed days.
+
+Messages sent, active hours and idle hours are totals. Reply time pools qualifying replies before dividing. Goal tracking in Issue #4 also uses the daily query’s worked-day and late-day counts. The dashboard runs independently of the goals feature.

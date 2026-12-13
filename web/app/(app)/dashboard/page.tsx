@@ -7,8 +7,8 @@ interface Values {
   averageReplySeconds: number | null;
   activeSeconds: number;
   idleSeconds: number;
-  restrictedMessages: number;
-  restrictedSeconds: number;
+  restrictedMessages: number | null;
+  restrictedSeconds: number | null;
 }
 
 type Trend = Values & { day: string };
@@ -21,25 +21,32 @@ interface Report {
   teams: Team[];
   people: Person[];
   trend: Trend[];
+  selectedTeam: { id: number; name: string } | null;
+  selectedPerson: { id: number; name: string } | null;
+  trendPerMember: boolean;
 }
 
-const count = new Intl.NumberFormat('en-PH');
+const count = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
 const decimal = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 1 });
-const labels = ['Messages sent', 'Avg. reply (sec)', 'Active (hr)', 'Idle (hr)', 'Restricted messages', 'Restricted apps (min)'];
+const columns = ['Messages sent', 'Avg. reply (sec)', 'Active (hr)', 'Idle (hr)', 'Restricted messages', 'Restricted apps (min)'];
 const display = (row: Values) => [
   count.format(row.messages), row.averageReplySeconds === null ? '—' : decimal.format(row.averageReplySeconds),
   decimal.format(row.activeSeconds / 3600), decimal.format(row.idleSeconds / 3600),
-  count.format(row.restrictedMessages), decimal.format(row.restrictedSeconds / 60),
+  row.restrictedMessages === null ? '—' : count.format(row.restrictedMessages),
+  row.restrictedSeconds === null ? '—' : count.format(row.restrictedSeconds / 60),
 ];
 
-function MetricsTable({ label, rows }: { label: string; rows: (Values & { label: string; href?: string; id?: number })[] }) {
+function MetricsTable({ label, rows, perMember }: { perMember?: boolean; label: string; rows: (Values & { label: string; href?: string; id?: number })[] }) {
+  const labels = perMember
+    ? [...columns.slice(0, 4), 'Restricted messages / member', 'Restricted app min / member']
+    : columns;
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-100 text-slate-700">
           <tr>
             <th scope="col" className="px-4 py-3">{label}</th>
-            {labels.map((name) => <th scope="col" key={name} className="whitespace-nowrap px-4 py-3 text-right font-medium">{name}</th>)}
+            {labels.map((name) => <th scope="col" key={name} className="min-w-28 px-3 py-3 text-right font-medium">{name}</th>)}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -77,9 +84,9 @@ export default async function DashboardPage({ searchParams }: {
       ? cause.message : 'Dashboard data could not load. Apply the filters to try again.';
   }
 
-  const selectedTeam = report?.teams.find((item) => String(item.id) === team);
+  const selectedTeam = report?.selectedTeam;
   const people = report?.people.filter((item) => !selectedTeam || item.teamId === selectedTeam.id) ?? [];
-  const selectedPerson = people.find((item) => String(item.id) === person);
+  const selectedPerson = report?.selectedPerson;
   const trend = report?.trend;
   const path = `/dashboard?${query}`;
   const teamPath = selectedTeam ? `${path}&team=${selectedTeam.id}` : path;
@@ -107,7 +114,7 @@ export default async function DashboardPage({ searchParams }: {
       {report?.hasActivity && <>
         {!!report.teams.length && <section className="space-y-2">
           <h2 className="text-lg font-semibold">Teams</h2>
-          <MetricsTable label="Team" rows={report.teams.map((row) => ({ ...row, label: row.name, href: `${path}&team=${row.id}` }))} />
+          <MetricsTable label="Team" perMember rows={report.teams.map((row) => ({ ...row, label: row.name, href: `${path}&team=${row.id}` }))} />
         </section>}
         <section className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -118,7 +125,7 @@ export default async function DashboardPage({ searchParams }: {
         </section>
         {trend && <section id="daily-trend" className="space-y-2">
           <h2 className="text-lg font-semibold">Daily trend · {selectedPerson?.name ?? selectedTeam?.name ?? 'Current selection'}</h2>
-          <MetricsTable label="Manila date" rows={trend.map((row) => ({ ...row, label: row.day }))} />
+          <MetricsTable label="Manila date" perMember={report.trendPerMember} rows={trend.map((row) => ({ ...row, label: row.day }))} />
         </section>}
       </>}
     </section>
