@@ -87,25 +87,16 @@ export async function dailyMetrics(ids: number[], from: string, to: string): Pro
       CROSS JOIN LATERAL (SELECT (m.sent_at AT TIME ZONE 'Asia/Manila')::date AS day) local
       WHERE local.day BETWEEN e.hire_date AND COALESCE(e.end_date, 'infinity')
       GROUP BY w.employee_id, local.day
-    ), idle AS (
-      SELECT i.employee_id, COALESCE(current_shift.day, overnight.day) AS day,
-        SUM(EXTRACT(EPOCH FROM i.ended_at - i.started_at)) AS seconds
-      FROM idle_periods i JOIN members e ON i.employee_id = e.id
-      CROSS JOIN bounds b
-      CROSS JOIN LATERAL (SELECT (i.started_at AT TIME ZONE 'Asia/Manila')::date AS day) local
-      LEFT JOIN shifts_worked current_shift ON current_shift.employee_id = i.employee_id
-        AND current_shift.day = local.day AND i.started_at >= current_shift.time_in AND i.started_at < current_shift.time_out
-      LEFT JOIN shifts_worked overnight ON overnight.employee_id = i.employee_id
-        AND overnight.day = local.day - 1 AND i.started_at >= overnight.time_in AND i.started_at < overnight.time_out
-      WHERE i.started_at >= b.first_at AND i.started_at < b.after_at + INTERVAL '1 day'
-        AND COALESCE(current_shift.day, overnight.day) >= b.first_day
-      GROUP BY i.employee_id, COALESCE(current_shift.day, overnight.day)
     ), activity AS (
       SELECT w.employee_id, w.day, SUM(GREATEST(EXTRACT(EPOCH FROM w.time_out - w.time_in), 0)) AS clock_seconds,
-        MAX(COALESCE(i.seconds, 0)) AS idle_seconds, 1 AS worked_days,
+        SUM(COALESCE(i.seconds, 0)) AS idle_seconds, 1 AS worked_days,
         bool_or(w.time_in > w.starts_at)::int AS late_days
       FROM shifts_worked w CROSS JOIN bounds b
-      LEFT JOIN idle i USING (employee_id, day)
+      CROSS JOIN LATERAL (
+        SELECT SUM(EXTRACT(EPOCH FROM i.ended_at - i.started_at)) AS seconds
+        FROM idle_periods i WHERE i.employee_id = w.employee_id
+          AND i.started_at >= w.time_in AND i.started_at < w.time_out
+      ) i
       WHERE w.day >= b.first_day
       GROUP BY w.employee_id, w.day
     ), restricted_chat AS (
