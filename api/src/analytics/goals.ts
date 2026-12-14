@@ -15,10 +15,10 @@ export function goalActuals(members: GoalInputs[]) {
     attendance_rate: divide(totals.workedDays * 100, expected),
     late_days: divide(totals.lateDays, members.length),
     avg_reply_time: divide(totals.replySeconds, totals.replies),
-    active_hours: divide((totals.clockSeconds - totals.idleSeconds) / 3600, totals.workedDays),
+    active_hours: divide(totals.clockSeconds - totals.idleSeconds, 3600 * totals.workedDays),
     restricted_messages: divide(totals.restrictedMessages, members.length),
-    restricted_app_minutes: divide(totals.restrictedSeconds / 60, members.length),
-    approved_overtime_hours: divide(overtime / 3600, members.length),
+    restricted_app_minutes: divide(totals.restrictedSeconds, 60 * members.length),
+    approved_overtime_hours: divide(overtime, 3600 * members.length),
   };
 }
 

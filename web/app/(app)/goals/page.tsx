@@ -1,3 +1,4 @@
+import { metricValue } from '@/lib/goal-format';
 import Form from 'next/form';
 import { ApiError, api } from '@/lib/api';
 
@@ -14,14 +15,8 @@ interface Goal {
   status: 'on_track' | 'behind';
 }
 
-const decimal = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
 const field = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm';
-function metricValue(amount: number, unit: string) {
-  const value = decimal.format(amount);
-  if (unit === 'percent') return `${value}%`;
-  if (unit === 'count') return value;
-  return `${value} ${amount === 1 ? unit.replace(/s$/, '') : unit}`;
-}
+
 
 export default async function GoalsPage({ searchParams }: {
   searchParams: Promise<{ month?: string; teamId?: string }>;
@@ -49,7 +44,8 @@ export default async function GoalsPage({ searchParams }: {
         <label className="grid gap-1 text-sm">Team
           <select aria-label="Team" name="teamId" defaultValue={teamId} className={field}>
             <option value="">All visible teams</option>
-            {!report && teamId && <option value={teamId}>Selected team</option>}
+            {teamId && !report?.teams.some(({ id }) => String(id) === teamId) &&
+              <option value={teamId}>{report ? 'Unavailable team' : 'Selected team'}</option>}
             {report?.teams.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
@@ -77,7 +73,7 @@ export default async function GoalsPage({ searchParams }: {
                     <span aria-label={goal.higherIsBetter ? 'At least' : 'At most'}>{goal.higherIsBetter ? '≥' : '≤'}</span>{' '}
                     {metricValue(goal.target, goal.unit)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 tabular-nums">{metricValue(goal.actual, goal.unit)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 tabular-nums">{metricValue(goal.actual, goal.unit, goal.target)}</td>
                   <td className="whitespace-nowrap px-4 py-2">
                     <span className={goal.status === 'on_track' ? 'text-teal-800' : 'text-amber-800'}>
                       {goal.status === 'on_track' ? 'On track' : 'Behind'}

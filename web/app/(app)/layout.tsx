@@ -28,11 +28,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/employees" className="text-slate-700 hover:text-teal-700">
               Employees
             </Link>
-            <Link href="/dashboard" className="text-slate-700 hover:text-teal-700">
-              Dashboard
-            </Link>
             <Link href="/goals" className="text-slate-700 hover:text-teal-700">
               Goals
+            </Link>
+            <Link href="/dashboard" className="text-slate-700 hover:text-teal-700">
+              Dashboard
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">

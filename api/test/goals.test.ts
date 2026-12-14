@@ -77,3 +77,12 @@ it.skipIf(!process.env.TEST_SEEDED_GOALS)('checks personal and team actuals inde
     await prisma.$disconnect();
   }
 }, 20000);
+
+it('keeps exact hour targets on track without rounding near misses', () => {
+  const member = { totals: { ...emptyTotals(), clockSeconds: 272160, workedDays: 18 }, expectedDays: 18, overtimeSeconds: 0 };
+  const hours = goalActuals([member]).active_hours;
+  expect(hours).toBe(4.2);
+  expect(goalStatus(hours, 4.2, true)).toBe('on_track');
+  member.totals.clockSeconds--;
+  expect(goalStatus(goalActuals([member]).active_hours, 4.2, true)).toBe('behind');
+});
