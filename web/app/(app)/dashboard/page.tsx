@@ -103,7 +103,8 @@ export default async function DashboardPage({ searchParams }: {
         <label className="grid gap-1 text-sm">Department
           <select name="departmentId" defaultValue={departmentId} className={field}>
             <option value="">All departments</option>
-            {!report && departmentId && <option value={departmentId}>Selected department</option>}
+            {departmentId && !report?.departments.some(({ id }) => String(id) === departmentId) &&
+              <option value={departmentId}>{report ? 'Unavailable department' : 'Selected department'}</option>}
             {report?.departments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
