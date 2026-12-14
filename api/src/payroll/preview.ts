@@ -144,6 +144,7 @@ export async function paySummary(periodId: number, employeeId?: number) {
           return {
             date,
             employed,
+            missingAssignment: !assignment,
             shift: shift
               ? {
                   startTime: timeOf(shift.startTime),
