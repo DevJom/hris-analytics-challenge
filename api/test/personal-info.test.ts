@@ -23,8 +23,9 @@ it.skipIf(!process.env.TEST_SEEDED_PII)('encrypts both tables and audits only pe
     const hr = accounts.find((row) => row.role === 'hr')!;
     const admin = accounts.find((row) => row.role === 'admin')!;
     const lead = accounts.find((row) => row.role === 'team_lead')!;
-    const sameTeam = accounts.find((row) => row.role === 'employee' && row.employee.teamId === lead.employee.teamId)!;
-    const otherTeam = accounts.find((row) => row.role === 'employee' && row.employee.teamId !== lead.employee.teamId)!;
+    const led = await prisma.team.findMany({ where: { leadEmployeeId: lead.employeeId } });
+    const sameTeam = accounts.find((row) => row.role === 'employee' && led.some((team) => team.id === row.employee.teamId))!;
+    const otherTeam = accounts.find((row) => row.role === 'employee' && !led.some((team) => team.id === row.employee.teamId))!;
     const start = await prisma.personalInfoView.count();
     const cases = [
       { actor: hr, subject: otherTeam, mode: 'full' },

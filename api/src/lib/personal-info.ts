@@ -15,20 +15,35 @@ function mask(value: string) {
   return [...value].map((character, index) => character === '-' || index === last ? character : '*').join('');
 }
 
-export async function viewPersonalInfo(session: SessionUser, subjectId: number, teamId: number) {
+export function personalInfoKey() {
+  const key = process.env.PII_ENCRYPTION_KEY;
+  if (!key || !/^[0-9a-fA-F]{64}$/.test(key)) throw new Error('Personal information key is missing or invalid.');
+  return key;
+}
+
+export async function employeeDetail(session: SessionUser, subjectId: number) {
   return prisma.$transaction(async (tx) => {
+    const employee = await tx.employee.findUnique({
+      where: { id: subjectId },
+      omit: { monthlySalary: true },
+      include: {
+        team: true,
+        position: true,
+        manager: { select: { id: true, employeeNo: true, firstName: true, lastName: true } },
+      },
+    });
+    if (!employee) return null;
     const viewer = await tx.user.findUnique({
       where: { id: session.userId, isActive: true },
-      select: { role: true, employeeId: true, employee: { select: { teamId: true } } },
+      select: { role: true, employeeId: true },
     });
     if (!viewer || viewer.employeeId !== session.employeeId) return null;
 
     const full = viewer.role === 'hr' || (viewer.role === 'employee' && viewer.employeeId === subjectId);
-    const partial = viewer.role === 'admin' || (viewer.role === 'team_lead' && viewer.employee.teamId === teamId);
-    if (!full && !partial) return null;
+    const partial = viewer.role === 'admin' || (viewer.role === 'team_lead' && employee.team.leadEmployeeId === viewer.employeeId);
+    if (!full && !partial) return employee;
 
-    const key = process.env.PII_ENCRYPTION_KEY;
-    if (!key || !/^[0-9a-fA-F]{64}$/.test(key)) throw new Error('Personal information key is missing or invalid.');
+    const key = personalInfoKey();
     const [personal] = await tx.$queryRaw<{ data: Record<string, string> }[]>`
       SELECT pgp_sym_decrypt(ciphertext, ${key})::jsonb AS data
       FROM employee_personal_info WHERE employee_id = ${subjectId}
@@ -37,7 +52,7 @@ export async function viewPersonalInfo(session: SessionUser, subjectId: number, 
       SELECT id, pgp_sym_decrypt(ciphertext, ${key})::jsonb AS data
       FROM emergency_contacts WHERE employee_id = ${subjectId} ORDER BY id
     `;
-    if (!personal && contacts.length === 0) return null;
+    if (!personal && contacts.length === 0) return employee;
 
     const personalInfo = personal ? {
       employeeId: subjectId,
@@ -53,6 +68,6 @@ export async function viewPersonalInfo(session: SessionUser, subjectId: number, 
       mobileNumber: full ? data.mobile_number : mask(data.mobile_number),
     }));
     await tx.personalInfoView.create({ data: { viewerUserId: session.userId, subjectEmployeeId: subjectId } });
-    return { personalInfo, emergencyContacts };
+    return { ...employee, personalInfo, emergencyContacts };
   }, { isolationLevel: 'RepeatableRead' });
 }

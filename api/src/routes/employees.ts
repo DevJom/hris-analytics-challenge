@@ -3,7 +3,7 @@ import { prisma } from '../db.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import { dayKey, daysInRange, isDay } from '../lib/dates.js';
 
-import { viewPersonalInfo } from '../lib/personal-info.js';
+import { employeeDetail } from '../lib/personal-info.js';
 
 export const employeesRouter = Router();
 
@@ -35,21 +35,12 @@ employeesRouter.get('/employees/:id', async (req, res) => {
     res.status(400).json({ error: 'Employee id must be a number.' });
     return;
   }
-  const employee = await prisma.employee.findUnique({
-    where: { id },
-    omit: { monthlySalary: true },
-    include: {
-      team: true,
-      position: true,
-      manager: { select: { id: true, employeeNo: true, firstName: true, lastName: true } },
-    },
-  });
+  const employee = await employeeDetail(currentUser(res), id);
   if (!employee) {
     res.status(404).json({ error: 'Employee not found.' });
     return;
   }
-  const sensitive = await viewPersonalInfo(currentUser(res), id, employee.teamId);
-  res.set('Cache-Control', 'private, no-store').json({ ...employee, ...sensitive });
+  res.set('Cache-Control', 'private, no-store').json(employee);
 });
 
 /** Daily totals for one employee: messages sent and idle minutes. */
