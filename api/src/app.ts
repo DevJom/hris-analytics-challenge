@@ -1,9 +1,8 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { authRouter } from './routes/auth.js';
 import { employeesRouter } from './routes/employees.js';
-import { healthRouter } from './routes/health.js';
 import { goalsRouter } from './routes/goals.js';
-
+import { healthRouter } from './routes/health.js';
 import { payrollRouter } from './routes/payroll.js';
 
 export function createApp() {
@@ -11,11 +10,10 @@ export function createApp() {
   app.use(express.json());
 
   app.use(healthRouter);
-  app.use(goalsRouter);
-
   app.use(authRouter);
   app.use(employeesRouter);
   app.use(payrollRouter);
+  app.use(goalsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found.' });

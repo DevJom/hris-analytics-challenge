@@ -14,7 +14,7 @@ export async function analyticsScope(session: SessionUser) {
     where: user.role === 'admin' || user.role === 'hr' ? {}
       : { OR: [{ id: user.employeeId }, { teamId: { in: leads.map(({ id }) => id) } }] },
     select: {
-      id: true, firstName: true, lastName: true, teamId: true,
+      id: true, firstName: true, lastName: true, teamId: true, hireDate: true, endDate: true,
       team: { select: { id: true, name: true, department: { select: { id: true, name: true } } } },
     },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],

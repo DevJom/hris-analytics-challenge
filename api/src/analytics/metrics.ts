@@ -39,6 +39,15 @@ export function dashboardValues(totals: Totals) {
   };
 }
 
+// Goal tracking also uses workedDays and lateDays from the shared daily query.
+export function groupValues(totals: Totals, members: number) {
+  return {
+    ...dashboardValues(totals),
+    restrictedMessages: members ? totals.restrictedMessages / members : null,
+    restrictedSeconds: members ? totals.restrictedSeconds / members : null,
+  };
+}
+
 export async function dailyMetrics(ids: number[], from: string, to: string): Promise<MetricDay[]> {
   if (!ids.length) return [];
   return prisma.$queryRaw`
@@ -47,7 +56,10 @@ export async function dailyMetrics(ids: number[], from: string, to: string): Pro
         ${from}::date::timestamp AT TIME ZONE 'Asia/Manila' AS first_at,
         (${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Manila' AS after_at
     ), members AS NOT MATERIALIZED (
-      SELECT id, hire_date, end_date FROM employees WHERE id IN (${Prisma.join(ids)})
+      SELECT id, hire_date, end_date,
+        hire_date::timestamp AT TIME ZONE 'Asia/Manila' AS hired_at,
+        (end_date + 1)::timestamp AT TIME ZONE 'Asia/Manila' AS after_employment
+      FROM employees WHERE id IN (${Prisma.join(ids)})
     ), shifts_worked AS (
       SELECT log.employee_id, log.shift_date AS day, log.time_in,
         COALESCE(log.time_out, planned.ends_at) AS time_out, planned.starts_at
@@ -67,8 +79,8 @@ export async function dailyMetrics(ids: number[], from: string, to: string): Pro
       FROM messages m JOIN members e ON e.id = m.sender_id
       CROSS JOIN bounds b
       CROSS JOIN LATERAL (SELECT (m.sent_at AT TIME ZONE 'Asia/Manila')::date AS day) local
-      WHERE m.sent_at >= b.first_at AND m.sent_at < b.after_at
-        AND local.day BETWEEN e.hire_date AND COALESCE(e.end_date, 'infinity')
+      WHERE m.sent_at >= GREATEST(b.first_at, e.hired_at)
+        AND m.sent_at < LEAST(b.after_at, e.after_employment)
       GROUP BY m.sender_id, local.day
     ), replies AS (
       SELECT w.employee_id, local.day, SUM(EXTRACT(EPOCH FROM m.sent_at - parent.sent_at)) AS reply_seconds,
@@ -78,14 +90,13 @@ export async function dailyMetrics(ids: number[], from: string, to: string): Pro
       CROSS JOIN LATERAL (
         SELECT sender_id, sent_at, reply_to_id FROM messages
         WHERE sender_id = w.employee_id AND reply_to_id IS NOT NULL
-          AND sent_at >= GREATEST(w.time_in, b.first_at)
-          AND sent_at < LEAST(w.time_out, b.after_at)
+          AND sent_at >= GREATEST(w.time_in, b.first_at, e.hired_at)
+          AND sent_at < LEAST(w.time_out, b.after_at, e.after_employment)
         OFFSET 0
       ) m
       JOIN messages parent ON parent.id = m.reply_to_id AND parent.sender_id <> m.sender_id
         AND parent.sent_at <= m.sent_at
       CROSS JOIN LATERAL (SELECT (m.sent_at AT TIME ZONE 'Asia/Manila')::date AS day) local
-      WHERE local.day BETWEEN e.hire_date AND COALESCE(e.end_date, 'infinity')
       GROUP BY w.employee_id, local.day
     ), activity AS (
       SELECT w.employee_id, w.day, SUM(GREATEST(EXTRACT(EPOCH FROM w.time_out - w.time_in), 0)) AS clock_seconds,
