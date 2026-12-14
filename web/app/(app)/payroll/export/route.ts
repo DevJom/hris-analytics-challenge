@@ -18,7 +18,10 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 502;
-    return Response.json({ error: 'The pay period could not be exported.' }, {
+    const message = status === 409
+      ? 'Multiple attendance records for one shift. Ask HR to reconcile attendance before exporting.'
+      : 'The pay period could not be exported.';
+    return Response.json({ error: message }, {
       status, headers: { 'Cache-Control': 'private, no-store' },
     });
   }

@@ -13,6 +13,7 @@ function Payslip({ row, back }: { row: PayRow; back: string }) {
       </div>
       <Link className="text-sm text-teal-800 underline" href={back}>Close payslip</Link>
     </div>
+    {row.pay.hoursWorked === null && <p role="status">Hours unavailable. Missing schedules for {row.pay.missingScheduleDates.join(', ')}.</p>}
     <div className="grid gap-6 text-sm sm:grid-cols-2">
       {[{ title: 'Earnings', lines: earnings }, { title: 'Deductions', lines: deductions }].map(({ title, lines }) => (
         <section key={title}>
@@ -52,7 +53,7 @@ export default async function PayrollPage({ searchParams }: {
         <p role="alert" className="mt-4 rounded-md border border-slate-200 bg-white p-4">Payroll access is limited to HR and admins.</p>
       </section>;
     }
-    error = 'Payroll could not load. Choose a pay period and try again.';
+    error = cause instanceof ApiError && cause.status === 409 ? cause.message : 'Payroll could not load. Choose a pay period and try again.';
   }
 
   const row = summary?.rows.find(({ employee }) => String(employee.id) === filters.employeeId);
@@ -71,11 +72,12 @@ export default async function PayrollPage({ searchParams }: {
         <button disabled={periods.length === 0} className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">View period</button>
       </Form>
       {summary && summary.rows.length > 0 &&
-        <a href={`/payroll/export?periodId=${summary.period.id}`} className="rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800">Download CSV</a>}
+        <a href={`/payroll/export?periodId=${summary.period.id}`} className="rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800">Download CSV for {summary.period.startDate} to {summary.period.endDate}</a>}
     </div>
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
     {!error && (!summary || summary.rows.length === 0) &&
       <p className="rounded-md border border-dashed border-slate-300 p-6">{summary ? 'No employees were paid in this period.' : 'No pay periods are available.'}</p>}
+    {summary && <p className="font-medium">Loaded pay period {summary.period.startDate} to {summary.period.endDate}</p>}
     {row && <Payslip row={row} back={path} />}
     {summary && filters.employeeId && !row && <p role="alert">No payslip exists for that employee in this period.</p>}
     {summary && summary.rows.length > 0 && <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">

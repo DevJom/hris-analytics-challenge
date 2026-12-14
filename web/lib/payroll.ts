@@ -13,7 +13,7 @@ const totals = [['grossPay', 'Gross pay'], ['netPay', 'Net pay']] as const;
 export const moneyLines = [...earnings, ...deductions, ...totals] as const;
 
 export type Pay = Record<(typeof moneyLines)[number][0], number> & {
-  hoursWorked: number; lateMinutes: number; undertimeMinutes: number; absentDays: number;
+  hoursWorked: number | null; missingScheduleDates: string[]; lateMinutes: number; undertimeMinutes: number; absentDays: number;
   overtimeMinutes: number; nightMinutes: number; holidayMinutes: number;
   reviewDays: number; reviewDates: string[];
 };

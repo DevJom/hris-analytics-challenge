@@ -104,9 +104,13 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 
 The summary returns `{ period, rows: [{ employee, pay }] }`. Amounts are JSON numbers in pesos rounded to centavos. Period dates and review dates are Manila calendar dates. Expect 400 for a missing or invalid ID, 404 for an unknown period, 401 without a session and 403 for roles outside HR and admin.
 
+Payroll preview and summary return HTTP 409 if an employee has multiple logs for one shift date during employment. HR must reconcile the records before recalculation. Records outside employment are ignored. If a worked date in a closed period lacks a schedule, the API preserves stored pay, returns `hoursWorked: null` and lists the affected dates in `missingScheduleDates`.
+
 On a full seed, run `TEST_SEEDED_PAYROLL=1 npm test -- payroll-summary` from `api/` with `DATABASE_URL` exported to reconcile closed periods and time the HTTP responses.
 
 ## Payroll page
+
+Changing the picker takes effect after View period. The register and CSV link always show the loaded dates. A conflict during download returns HTTP 409 with a reconciliation instruction.
 
 Sign in as HR or admin and open Payroll. Pick a period to see employee pay and period totals. Select a name for the payslip and use Download CSV to export its period. The CSV has one row per employee and all money columns in pesos with two decimal places. The web export uses the same authorization as `GET /payroll/summary`. Periods come from `GET /payroll/periods`, which also requires HR or admin.
 
