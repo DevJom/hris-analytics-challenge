@@ -15,6 +15,7 @@ export interface DaySchedule {
   holiday: 'regular' | 'special' | null;
   onPaidLeave: boolean;
   employed?: boolean;
+  missingAssignment?: boolean;
 }
 
 export interface LogEntry {
@@ -74,12 +75,15 @@ export function withholdingTax(taxable: number): number {
 
 export type PayPreview = ReturnType<typeof calculatePay>;
 
+export class DuplicateAttendanceError extends Error {}
+
 export function calculatePay(monthlySalary: number, days: DaySchedule[], logs: LogEntry[], overtime: OvertimeEntry[]) {
   const salary = BigInt(Math.round(monthlySalary * 100));
   // All line amounts use integer ratios in centavos and are rounded once, half up.
   const rounded = (numerator: bigint, denominator: bigint) => Number((2n * numerator + denominator) / (2n * denominator));
   const minutePay = (weightedMinutes: number) => rounded(salary * BigInt(weightedMinutes) * 12n, 261n * 480n * 100n);
-  const logsByDate = new Map(logs.map((log) => [log.shiftDate, log]));
+  const logsByDate = groupBy(logs, (log) => log.shiftDate);
+  const missingScheduleDates: string[] = [];
   const overtimeByDate = groupBy(overtime.filter((entry) => entry.status === 'approved'), (entry) => entry.shiftDate);
 
   let lateMinutes = 0;
@@ -95,7 +99,12 @@ export function calculatePay(monthlySalary: number, days: DaySchedule[], logs: L
 
   for (const day of days) {
     if (day.employed === false) continue;
-    const log = logsByDate.get(day.date);
+    const entries = logsByDate.get(day.date) ?? [];
+    if (entries.length > 1) {
+      throw new DuplicateAttendanceError('Multiple attendance records for one shift. Ask HR to reconcile attendance.');
+    }
+    const [log] = entries;
+    if (day.missingAssignment && log) missingScheduleDates.push(day.date);
     if (!log) {
       if (!day.restDay && !day.holiday && !day.onPaidLeave) absentDays++;
       continue;
@@ -172,7 +181,8 @@ export function calculatePay(monthlySalary: number, days: DaySchedule[], logs: L
     pagibig: pagibig / 100,
     withholdingTax: tax,
     netPay: (taxable - Math.round(tax * 100)) / 100,
-    hoursWorked: Math.round((workedMinutes + overtimeMinutes) * 100 / 60) / 100,
+    missingScheduleDates,
+    hoursWorked: missingScheduleDates.length ? null : Math.round((workedMinutes + overtimeMinutes) * 100 / 60) / 100,
     lateMinutes,
     undertimeMinutes,
     absentDays,

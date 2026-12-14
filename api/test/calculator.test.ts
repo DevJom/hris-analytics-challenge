@@ -106,3 +106,31 @@ describe('open period payroll rules', () => {
     });
   });
 });
+
+it('rejects two records on a single shift instead of deducting false lateness', () => {
+  const days = weekdays();
+  const [log] = onTime(days);
+  expect(() => calculatePay(24000, days, [
+    { ...log, timeOut: new Date('2026-06-01T13:00:00+08:00') },
+    { ...log, timeIn: new Date('2026-06-01T14:00:00+08:00') },
+  ], [])).toThrow(/Multiple attendance/);
+});
+
+it('ignores duplicate records before hire and after employment ends', () => {
+  const days = weekdays().slice(0, 3);
+  const [before, current, after] = onTime(days);
+  days[0].employed = days[2].employed = false;
+  expect(calculatePay(24000, days, [before, before, current, after, after], [])).toMatchObject({
+    hoursWorked: 8, missingScheduleDates: [],
+  });
+});
+
+it('does not report partial hours when a worked shift lacks a historical schedule', () => {
+  const days = weekdays().slice(0, 2);
+  const logs = onTime(days);
+  days[1].missingAssignment = true;
+  days[1].restDay = true;
+  expect(calculatePay(24000, days, logs, [])).toMatchObject({
+    hoursWorked: null, missingScheduleDates: ['2026-06-02'],
+  });
+});

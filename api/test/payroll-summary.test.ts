@@ -1,6 +1,8 @@
 import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as payroll from '../src/payroll/preview.js';
+import { DuplicateAttendanceError } from '../src/payroll/calculator.js';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { signToken, type Role } from '../src/lib/auth.js';
@@ -77,4 +79,19 @@ describe.skipIf(!process.env.TEST_SEEDED_PAYROLL)('seeded payroll HTTP', () => {
     }
     expect((await request(2147483647, 'admin')).status).toBe(404);
   }, 20000);
+});
+
+it('reports conflicting attendance as 409 on both payroll endpoints', async () => {
+  const error = new DuplicateAttendanceError('Reconcile attendance.');
+  const summary = vi.spyOn(payroll, 'paySummary').mockRejectedValueOnce(error);
+  const preview = vi.spyOn(payroll, 'payPreview').mockRejectedValueOnce(error);
+  try {
+    expect((await request(1, 'hr')).status).toBe(409);
+    const result = await fetch(url + '/payroll/preview?periodId=1&employeeId=1', { headers: auth('employee') });
+    expect(result.status).toBe(409);
+    expect(await result.json()).toEqual({ error: error.message });
+  } finally {
+    summary.mockRestore();
+    preview.mockRestore();
+  }
 });

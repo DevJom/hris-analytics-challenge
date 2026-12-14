@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { currentUser, requireAuth } from '../lib/auth.js';
+import type { ErrorRequestHandler } from 'express';
+import { DuplicateAttendanceError } from '../payroll/calculator.js';
 import { payPreview, paySummary } from '../payroll/preview.js';
 
 export const payrollRouter = Router();
@@ -45,3 +47,12 @@ payrollRouter.get('/payroll/summary', requireAuth, async (req, res) => {
 
   res.set('Cache-Control', 'private, no-store').json(summary);
 });
+
+const attendanceConflict: ErrorRequestHandler = (error, _req, res, next) => {
+  if (error instanceof DuplicateAttendanceError) {
+    res.status(409).json({ error: error.message });
+    return;
+  }
+  next(error);
+};
+payrollRouter.use(attendanceConflict);
