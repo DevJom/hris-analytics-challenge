@@ -31,6 +31,14 @@ These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
 Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
+**Upgrading an existing database**
+
+Back up the database first. Keep its original Compose project name and volume. Skip step 1. In the root `.env`, set `POSTGRES_PASSWORD` to the current password for the `hris` role. Preserve the existing `JWT_SECRET` or generate one with `openssl rand -hex 32` if none exists. If personal records are encrypted, restore the original `PII_ENCRYPTION_KEY` as well. Changing the environment alone cannot rotate database credentials.
+
+Continue with steps 2 and 3. Skip the seed reload in step 4 because it clears existing records. If migrations report a password mismatch, correct the credentials and rerun step 2 without removing the volume.
+
+**Fresh installation**
+
 1. Generate local secrets in the root `.env` once. Preserve the file while the database volume exists.
 
    ```sh
@@ -133,6 +141,8 @@ Or run `docker compose exec db psql -U hris -d hris`.
 Supply `POSTGRES_PASSWORD` and `JWT_SECRET` through deployment secrets or an untracked Compose environment file. Use a URL-safe database password, such as the generated hex value above. Compose injects credentials at runtime. Keep the database and API on the loopback interface and place any public web endpoint behind HTTPS. PostgreSQL initializes its password on an empty volume; to rotate an existing password, update the database role and deployment secret together.
 
 The migration service runs once as the unprivileged Node user after the database is healthy. The API starts only after it exits successfully. The API runtime contains compiled code and production dependencies. The separate migration target carries the Prisma CLI and migration files.
+
+When combining this setup with issue #5, supply the existing 64-hex-character PII_ENCRYPTION_KEY in the root Compose environment. Both migrate and api receive it. Keep the same key in api/.env for the seed loader. This setting is optional on the standalone Docker branch.
 
 ## Documentation
 
