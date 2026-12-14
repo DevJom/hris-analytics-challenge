@@ -54,3 +54,5 @@
 ## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request. For `api` and for `web` it runs `npm ci`, `npm run lint`, `npm run typecheck` and `npm test`.
+
+The employee activity endpoint reports Manila calendar days using an exclusive next-midnight boundary. Each day's idle minutes include only the portion of an interval inside that day. This endpoint accepts up to 366 days per request.

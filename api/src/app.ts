@@ -18,7 +18,13 @@ export function createApp() {
   });
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    console.error(err);
+    const status = 'status' in err ? err.status : undefined;
+    if (status === 400 || status === 413 || status === 415) {
+      res.status(status).json({ error: 'Invalid request body.' });
+      return;
+    }
+    // Parser errors can include the entire login payload.
+    console.error('Unhandled request error', _req.method, err.name);
     res.status(500).json({ error: 'Something went wrong.' });
   });
 

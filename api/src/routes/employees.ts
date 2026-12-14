@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { requireAuth } from '../lib/auth.js';
-import { dayKey, daysInRange, isDay } from '../lib/dates.js';
+import { isDay } from '../lib/dates.js';
+
+import { activityDays, dayMs } from '../lib/activity.js';
 
 export const employeesRouter = Router();
 
@@ -54,24 +56,17 @@ employeesRouter.get('/employees/:id', async (req, res) => {
 employeesRouter.get('/employees/:id/activity', async (req, res) => {
   const id = Number(req.params.id);
   const { from, to } = req.query;
-  if (!Number.isInteger(id) || !isDay(from) || !isDay(to)) {
-    res.status(400).json({ error: 'Use /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD' });
+  if (!Number.isInteger(id) || !isDay(from) || !isDay(to) || from > to || Date.parse(to) - Date.parse(from) >= 366 * dayMs) {
+    res.status(400).json({ error: 'Use real YYYY-MM-DD dates in order, up to 366 days inclusive.' });
     return;
   }
   const start = new Date(`${from}T00:00:00+08:00`);
-  const end = new Date(`${to}T23:59:59+08:00`);
+  const end = new Date(Date.parse(`${to}T00:00:00+08:00`) + dayMs);
   const [messages, idle] = await Promise.all([
-    prisma.message.findMany({ where: { senderId: id, sentAt: { gte: start, lte: end } }, select: { sentAt: true } }),
-    prisma.idlePeriod.findMany({ where: { employeeId: id, startedAt: { gte: start, lte: end } }, select: { startedAt: true, endedAt: true } }),
+    prisma.message.findMany({ where: { senderId: id, sentAt: { gte: start, lt: end } }, select: { sentAt: true } }),
+    prisma.idlePeriod.findMany({ where: { employeeId: id, startedAt: { lt: end }, endedAt: { gt: start } }, select: { startedAt: true, endedAt: true } }),
   ]);
 
-  const totals = new Map(daysInRange(from, to).map((day) => [day, { day, messages: 0, idleMinutes: 0 }]));
-  const bucket = (day: string) => totals.get(day) ?? totals.set(day, { day, messages: 0, idleMinutes: 0 }).get(day)!;
-  for (const m of messages) bucket(dayKey(m.sentAt)).messages++;
-  for (const p of idle) bucket(dayKey(p.startedAt)).idleMinutes += (p.endedAt.getTime() - p.startedAt.getTime()) / 60000;
-
-  const days = [...totals.values()]
-    .sort((a, b) => a.day.localeCompare(b.day))
-    .map((d) => ({ ...d, idleMinutes: Math.round(d.idleMinutes) }));
+  const days = activityDays(start, end, messages, idle);
   res.json({ employeeId: id, from, to, days });
 });

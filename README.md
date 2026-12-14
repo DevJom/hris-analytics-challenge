@@ -138,3 +138,5 @@ Or run `docker compose exec db psql -U hris -d hris`.
 
 The company is in the Philippines. Business dates use Philippine time (Asia/Manila, UTC+08:00).
 The database stores timestamps with their time zone.
+
+Employee activity accepts ordered, real calendar dates covering up to 366 days inclusive. Messages use Manila dates. Idle intervals are clipped to the requested range and split at each local midnight before rounding. Invalid JSON returns 400 without logging the request body.
