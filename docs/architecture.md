@@ -59,4 +59,4 @@
 
 HR and admins select a period on `/payroll`. The register and individual payslip use the same rows from `/payroll/summary`. The page sums gross and net in centavos. The CSV contains one row per employee with plain two-decimal amounts and no totals row.
 
-The web route `/payroll/export?periodId=1` skips the login redirect and forwards the caller's token to the summary API. For a valid period ID, an unauthenticated request returns 401 and a signed-in employee or team lead receives 403. The handler quotes identity fields, escapes embedded quotes and prefixes formula-like text with an apostrophe. Payroll downloads use private, no-store caching.
+The web route `/payroll/export?periodId=1&digest=<summary-hash>` skips the login redirect and forwards the caller's token to the summary API. For a valid period ID, an unauthenticated request returns 401 and a signed-in employee or team lead receives 403. The handler quotes identity fields, escapes embedded quotes and prefixes formula-like text with an apostrophe. After authorization, a changed or missing digest returns 409. Open files are provisional. Payroll downloads use private, no-store caching.

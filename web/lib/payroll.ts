@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export const earnings = [
   ['basicPay', 'Basic pay'], ['overtimePay', 'Overtime pay'], ['nightPremium', 'Night premium'],
   ['holidayPay', 'Holiday pay'],
@@ -36,12 +38,17 @@ const csvText = (text: string) => {
   return `"${safe.replaceAll('"', '""')}"`;
 };
 
-export function payrollCsv({ rows }: Summary) {
-  const header = ['Employee no.', 'Name', ...moneyLines.map(([, label]) => label)];
+export function summaryDigest(summary: Summary) {
+  return createHash('sha256').update(JSON.stringify(summary)).digest('hex');
+}
+
+export function payrollCsv({ period, rows }: Summary) {
+  const header = ['Employee no.', 'Name', ...moneyLines.map(([, label]) => label), 'Status'];
   const data = rows.map(({ employee, pay }) => [
     csvText(employee.employeeNo),
     csvText(`${employee.firstName} ${employee.lastName}`),
     ...moneyLines.map(([key]) => pay[key].toFixed(2)),
+    period.status === 'closed' ? 'Closed' : 'Provisional',
   ]);
   return '\uFEFF' + [header, ...data].map((row) => row.join(',')).join('\r\n') + '\r\n';
 }
