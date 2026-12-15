@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { prisma } from '../db.js';
 import jwt from 'jsonwebtoken';
 
 export type Role = 'employee' | 'team_lead' | 'hr' | 'admin';
@@ -25,19 +26,30 @@ export function verifyToken(token: string): SessionUser {
 }
 
 /** Rejects the request unless it has a valid `Authorization: Bearer <token>` header. */
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) {
     res.status(401).json({ error: 'Sign in first.' });
     return;
   }
+  let session: SessionUser;
   try {
-    res.locals.user = verifyToken(token);
-    next();
+    session = verifyToken(token);
   } catch {
     res.status(401).json({ error: 'Your session has expired. Sign in again.' });
+    return;
   }
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { employeeId: true, isActive: true, role: true },
+  });
+  if (!user?.isActive || user.employeeId !== session.employeeId) {
+    res.status(401).json({ error: 'Sign in again.' });
+    return;
+  }
+  res.locals.user = { ...session, role: user.role };
+  next();
 }
 
 export function currentUser(res: Response): SessionUser {

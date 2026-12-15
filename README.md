@@ -100,6 +100,15 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 | `GET /employees/:id` | One employee |
 | `GET /employees/:id/activity?from=YYYY-MM-DD&to=YYYY-MM-DD` | Messages sent and idle minutes per day |
 | `GET /payroll/preview?employeeId=&periodId=` | Pay for one employee and one pay period |
+| `GET /payroll/summary?periodId=9` | Pay for the entire period. HR and admin only |
+
+The summary returns `{ period, rows: [{ employee, pay }] }`. Amounts are JSON numbers in pesos rounded to centavos. Period dates and review dates are Manila calendar dates. Expect 400 for a missing or invalid ID, 404 for an unknown period, 401 without a session and 403 for roles outside HR and admin.
+
+Payroll preview and summary return HTTP 409 with code `DUPLICATE_ATTENDANCE` if an employee has multiple logs for one shift date during employment. HR must reconcile the records before recalculation. Records outside employment are ignored. For an open period, a missing shift on an employed date returns 409 with code `MISSING_SHIFT`. Assign a shift for the employee and date in the error message, then retry. If a worked date in a closed period lacks a schedule, the API preserves stored pay, returns `hoursWorked: null` and lists the affected dates in `missingScheduleDates`.
+
+Protected requests check the current role and reject inactive or reassigned accounts with 401, even with an unexpired token.
+
+On a disposable full seed, run `TEST_SEEDED_PAYROLL=1 npm test -- payroll-summary` from `api/` with `DATABASE_URL` exported to reconcile closed periods and time the HTTP responses. The suite also creates and removes a temporary account to verify access changes.
 
 ## Everyday commands
 

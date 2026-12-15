@@ -184,3 +184,12 @@ Rates:
 ## Where the settings live
 
 The `payroll_settings` table holds these numbers as JSON: workdays per year, contribution rates, the tax table, overtime multipliers, the night premium and holiday premiums.
+
+
+## Period summary
+
+Closed summaries include employees with a stored payslip. All stored amounts and counters come from that payslip. Hours worked and review dates are derived from attendance and the schedule. The review date list reflects current logs, so a corrected log can differ from the stored review count.
+
+Open summaries include employees whose employment dates overlap the period, including employees who have already left. Hours worked are clocked scheduled minutes less the break, plus payable overtime. Overlapping approved overtime requests pay the same clocked minute once. A missing clock-out uses the scheduled shift end as an upper bound for overtime as well as scheduled work. Durations count complete minutes.
+
+Payroll preview and summary return HTTP 409 with code `DUPLICATE_ATTENDANCE` if an employee has multiple logs for one shift date during employment. HR must reconcile the records before recalculation. Records outside employment are ignored. For an open period, a missing shift on an employed date returns 409 with code `MISSING_SHIFT`. Assign a shift for the employee and date in the error message, then retry. If a worked date in a closed period lacks a schedule, the API preserves stored pay, returns `hoursWorked: null` and lists the affected dates in `missingScheduleDates`.
