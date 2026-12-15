@@ -24,7 +24,8 @@ if [ "$(run_sql -tAc "SELECT count(*) FROM information_schema.columns WHERE tabl
 fi
 
 started=$(date +%s)
-if ! printf '%s' "${PII_ENCRYPTION_KEY:-}" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+PII_ENCRYPTION_KEY=${PII_ENCRYPTION_KEY:-}
+if [ "${#PII_ENCRYPTION_KEY}" -ne 64 ] || ! printf '%s' "${PII_ENCRYPTION_KEY:-}" | grep -Eq '^[0-9a-fA-F]{64}$'; then
   echo "Set PII_ENCRYPTION_KEY to the same 64-character hex key used by the API." >&2
   exit 1
 fi
@@ -41,7 +42,8 @@ for table in $TABLES; do
   printf '%-28s %9s rows  %3ss\n' "$table" "$rows" "$(( $(date +%s) - t0 ))"
 done
 
-run_sql -f "$(dirname "$0")/load-personal-info.sql"
+# Pass the key at connection startup so even failed statements contain no key literal.
+PGOPTIONS="-c hris.pii_key=$PII_ENCRYPTION_KEY" run_sql -f "$(dirname "$0")/load-personal-info.sql"
 
 echo "Updating id sequences..."
 for table in $TABLES; do
