@@ -11,7 +11,7 @@ it('exports numeric centavos with spreadsheet-safe identity cells and period tot
   const csv = payrollCsv(summary);
   expect(csv.startsWith('\uFEFFEmployee no.,Name,')).toBe(true);
   expect(csv).toContain(`"KS-1001","'=Sample, ""Name"""`);
-  expect(csv).toContain(',12345.67,11039.56\r\n');
+  expect(csv).toContain(',12345.67,11039.56,Closed\r\n');
   expect(peso.format(pay.grossPay)).toBe('₱12,345.67');
   expect(periodTotal([...summary.rows, ...summary.rows], 'netPay')).toBe(22079.12);
 });
