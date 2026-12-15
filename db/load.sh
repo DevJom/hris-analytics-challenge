@@ -42,4 +42,12 @@ done
 echo "Updating planner statistics..."
 run_sql -c "ANALYZE"
 
+echo "Checking shift coverage..."
+run_sql -f "$(dirname "$0")/assignment-issues.sql" -c '
+  DO $$ BEGIN
+    IF EXISTS (SELECT FROM assignment_issues) THEN
+      RAISE EXCEPTION $msg$Missing or overlapping shift assignments. Run db:check for details.$msg$;
+    END IF;
+  END $$;'
+
 echo "Done in $(( $(date +%s) - started )) seconds."

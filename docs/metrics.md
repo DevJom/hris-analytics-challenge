@@ -6,6 +6,7 @@ Goals use seven metrics. The `kpi_metrics` table lists them. The `goals` table h
 
 - **Day.** A day is a calendar date in Philippine time (Asia/Manila, UTC+08:00). For attendance, use the log's `shift_date`. A night shift belongs to the date it starts.
 - **Month.** A month is a calendar month in Philippine time. `goals.month` is the first day of the month.
+- **Shift coverage.** From the earliest to the latest date in pay periods, goal months and attendance shift dates, every employed day must match exactly one assignment, including absences and rest days. Assignment start and end dates are inclusive. An overnight shift uses the assignment on its start date.
 - **Worked day.** A day with an attendance log.
 - **Scheduled day.** A day that is not one of the employee's rest days, from `shift_assignments`.
 - **Team members.** Employees whose `team_id` is the team, counted only for the days they were employed (from `hire_date` to `end_date`).

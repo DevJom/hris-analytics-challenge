@@ -96,6 +96,10 @@ SELECT 'nobody works while on approved leave', count(*)
 FROM attendance_logs a JOIN leave_requests l
   ON l.employee_id = a.employee_id AND l.status = 'approved' AND a.shift_date BETWEEN l.start_date AND l.end_date;
 
+\ir assignment-issues.sql
+INSERT INTO results (check_name, problems)
+SELECT 'one assignment per employed reporting day', count(*) FROM assignment_issues;
+
 INSERT INTO results (check_name, problems)
 SELECT 'shift assignments do not overlap', count(*)
 FROM shift_assignments a JOIN shift_assignments b ON a.employee_id = b.employee_id AND a.id < b.id
