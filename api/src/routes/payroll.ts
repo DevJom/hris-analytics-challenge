@@ -5,7 +5,7 @@ import { dayKey } from '../lib/dates.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import type { ErrorRequestHandler } from 'express';
 import { DuplicateAttendanceError } from '../payroll/calculator.js';
-import { payPreview, paySummary } from '../payroll/preview.js';
+import { MissingShiftError, payPreview, paySummary } from '../payroll/preview.js';
 
 export const payrollRouter = Router();
 
@@ -64,11 +64,12 @@ payrollRouter.get('/payroll/summary', requireAuth, async (req, res) => {
   res.set('Cache-Control', 'private, no-store').json(summary);
 });
 
-const attendanceConflict: ErrorRequestHandler = (error, _req, res, next) => {
-  if (error instanceof DuplicateAttendanceError) {
-    res.status(409).json({ error: error.message });
+const payrollConflict: ErrorRequestHandler = (error, _req, res, next) => {
+  if (error instanceof DuplicateAttendanceError || error instanceof MissingShiftError) {
+    const code = error instanceof MissingShiftError ? 'MISSING_SHIFT' : 'DUPLICATE_ATTENDANCE';
+    res.status(409).json({ code, error: error.message });
     return;
   }
   next(error);
 };
-payrollRouter.use(attendanceConflict);
+payrollRouter.use(payrollConflict);
