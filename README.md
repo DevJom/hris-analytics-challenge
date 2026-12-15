@@ -23,19 +23,21 @@ Read [ASSIGNMENT.md](ASSIGNMENT.md) for the task. To work on it, fork this repo 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose v2). Start it before you begin.
 - [Node.js 22](https://nodejs.org/) or newer. It comes with npm.
 - Git.
-- A terminal. On Windows, use PowerShell or Git Bash.
+- Bash, OpenSSL and curl. On Windows use Git Bash for these commands. The shell syntax does not run in PowerShell.
 
 These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
-## Set up
+## Local demo setup
 
 Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
 **Upgrading an existing database**
 
-Back up the database first. Keep its original Compose project name and volume. Skip step 1. In the root `.env`, set `POSTGRES_PASSWORD` to the current password for the `hris` role. Preserve the existing `JWT_SECRET` or generate one with `openssl rand -hex 32` if none exists. If personal records are encrypted, restore the original `PII_ENCRYPTION_KEY` as well. Changing the environment alone cannot rotate database credentials.
+Back up the database and any encryption key. Keep the original Compose project name and volume. Skip step 1. Stop the old API before migrating. For the starter database, start only the database with the old configuration and run `docker compose exec db psql -U hris -d hris`. Enter `\password hris` and paste a fresh value from `openssl rand -hex 32` twice, then exit with `\q`. Changing the environment alone cannot change an existing database password.
 
-Continue with steps 2 and 3. Skip the seed reload in step 4 because it clears existing records. If migrations report a password mismatch, correct the credentials and rerun step 2 without removing the volume.
+Save that new password as `POSTGRES_PASSWORD` in the root `.env`. Generate independent values for `API_DB_PASSWORD` and `JWT_SECRET` with separate runs of `openssl rand -hex 32`. This invalidates old tokens. Restore the original `PII_ENCRYPTION_KEY` if personal records are encrypted.
+
+Continue with steps 2 and 3. Skip step 4 because it clears existing records. If migration fails, inspect `docker compose logs migrate` and correct credentials before retrying. Keep the volume intact.
 
 **Fresh installation**
 
@@ -43,7 +45,7 @@ Continue with steps 2 and 3. Skip the seed reload in step 4 because it clears ex
 
    ```sh
    if [ ! -e .env ]; then
-     (umask 077; printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
+     (umask 077; printf 'POSTGRES_PASSWORD=%s\nAPI_DB_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
    fi
    ```
 
@@ -84,7 +86,7 @@ Continue with steps 2 and 3. Skip the seed reload in step 4 because it clears ex
 
 7. Open <http://localhost:3000> and sign in with a test account below.
 
-## Test accounts
+## Local demo accounts only
 
 Every employee can sign in with their work email. All accounts use the same password: `Kalinaw2026!`
 
@@ -128,7 +130,7 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 You may want to run the API on your machine while you work on it.
 
 1. Stop the API container: `docker compose stop api`
-2. Copy `api/.env.example` to `api/.env`. Set `DATABASE_URL` to `postgresql://hris:<POSTGRES_PASSWORD>@localhost:5433/hris` and `JWT_SECRET` to the value in the root `.env`.
+2. Copy `api/.env.example` to `api/.env`. Set `DATABASE_URL` to `postgresql://hris_api:<API_DB_PASSWORD>@localhost:5433/hris` and `JWT_SECRET` to the value in the root `.env`.
 3. In `api/`, run `npm ci`, then `npm run dev`.
 
 ### Connect to the database
@@ -138,11 +140,13 @@ Or run `docker compose exec db psql -U hris -d hris`.
 
 ## Container deployment
 
-Supply `POSTGRES_PASSWORD` and `JWT_SECRET` through deployment secrets or an untracked Compose environment file. Use a URL-safe database password, such as the generated hex value above. Compose injects credentials at runtime. Keep the database and API on the loopback interface and place any public web endpoint behind HTTPS. PostgreSQL initializes its password on an empty volume; to rotate an existing password, update the database role and deployment secret together.
+Use a dedicated PostgreSQL cluster. Supply independent `POSTGRES_PASSWORD`, `API_DB_PASSWORD` and `JWT_SECRET` values through deployment secrets at runtime. Generate each with `openssl rand -hex 32`. Keep environment files private and avoid printing resolved Compose configuration. Keep the API and database bound to loopback and put the public endpoint behind HTTPS.
 
-The migration service runs once as the unprivileged Node user after the database is healthy. The API starts only after it exits successfully. The API runtime contains compiled code and production dependencies. The separate migration target carries the Prisma CLI and migration files.
+Before allowing traffic, rotate any starter database password using the upgrade procedure above, replace the signing secret and verify old tokens fail. Never run the demo loader on a server. Remove or disable every demo account, including Admin, or reset each password to a unique secret. Confirm demo sign-in fails.
 
-When combining this setup with issue #5, supply the existing 64-hex-character PII_ENCRYPTION_KEY in the root Compose environment. Both migrate and api receive it. Keep the same key in api/.env for the seed loader. This setting is optional on the standalone Docker branch.
+After database readiness the migration container runs Prisma as database owner `hris` and provisions `hris_api` with limited grants. Reserve that role for this deployment. The API starts only after both steps succeed. To rotate its password, stop the API, change `API_DB_PASSWORD` and repeat step 2. Both Node containers run as the non-root OS user. Only the migration image needs the Prisma CLI, provisioning script and migrations.
+
+With issue #5, require `PII_ENCRYPTION_KEY` in the root environment before migration or seeding. Generate 32 random bytes in hex for new data only. Preserve the original key on upgrade. Both migrate and api receive it. This setting is optional on the standalone Docker branch.
 
 ## Documentation
 
