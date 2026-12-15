@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
-import { requireAuth } from '../lib/auth.js';
+import { currentUser, requireAuth } from '../lib/auth.js';
 import { dayKey, daysInRange, isDay } from '../lib/dates.js';
+
+import { employeeDetail, publicProfile } from '../lib/personal-info.js';
 
 export const employeesRouter = Router();
 
@@ -11,17 +13,16 @@ employeesRouter.get('/employees', async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
   let where = {};
   if (search) {
-    const matches = await prisma.$queryRawUnsafe<{ id: number }[]>(
-      `SELECT id FROM employees
-       WHERE first_name || ' ' || last_name ILIKE '%${search}%'
-          OR employee_no ILIKE '%${search}%'
-          OR work_email ILIKE '%${search}%'`,
-    );
+    const pattern = `%${search}%`;
+    const matches = await prisma.$queryRaw<{ id: number }[]>`SELECT id FROM employees
+       WHERE first_name || ' ' || last_name ILIKE ${pattern}
+          OR employee_no ILIKE ${pattern}
+          OR work_email ILIKE ${pattern}`;
     where = { id: { in: matches.map((m) => m.id) } };
   }
   const employees = await prisma.employee.findMany({
     where,
-    include: { team: true, position: true, personalInfo: true },
+    select: publicProfile,
     orderBy: { employeeNo: 'asc' },
   });
   res.json({ data: employees, total: employees.length });
@@ -33,21 +34,12 @@ employeesRouter.get('/employees/:id', async (req, res) => {
     res.status(400).json({ error: 'Employee id must be a number.' });
     return;
   }
-  const employee = await prisma.employee.findUnique({
-    where: { id },
-    include: {
-      team: true,
-      position: true,
-      manager: { select: { id: true, employeeNo: true, firstName: true, lastName: true } },
-      personalInfo: true,
-      emergencyContacts: true,
-    },
-  });
+  const employee = await employeeDetail(currentUser(res), id);
   if (!employee) {
     res.status(404).json({ error: 'Employee not found.' });
     return;
   }
-  res.json(employee);
+  res.set('Cache-Control', 'private, no-store').json(employee);
 });
 
 /** Daily totals for one employee: messages sent and idle minutes. */

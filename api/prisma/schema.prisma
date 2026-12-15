@@ -62,6 +62,7 @@ model Employee {
   reports               Employee[]                @relation("Manager")
   leadOf                Team[]                    @relation("TeamLead")
   personalInfo          EmployeePersonalInfo?
+  personalInfoViews     PersonalInfoView[]
   emergencyContacts     EmergencyContact[]
   user                  User?
   shiftAssignments      ShiftAssignment[]
@@ -83,33 +84,32 @@ model Employee {
 }
 
 model EmployeePersonalInfo {
-  employeeId        Int      @id @map("employee_id")
-  birthDate         DateTime @map("birth_date") @db.Date
-  sex               String
-  civilStatus       String   @map("civil_status")
-  mobileNumber      String   @map("mobile_number")
-  personalEmail     String   @map("personal_email")
-  homeAddress       String   @map("home_address")
-  sssNumber         String   @map("sss_number")
-  philhealthNumber  String   @map("philhealth_number")
-  pagibigNumber     String   @map("pagibig_number")
-  tin               String
-  bankName          String   @map("bank_name")
-  bankAccountNumber String   @map("bank_account_number")
-  employee          Employee @relation(fields: [employeeId], references: [id])
+  employeeId Int      @id @map("employee_id")
+  ciphertext Bytes
+  employee   Employee @relation(fields: [employeeId], references: [id])
 
   @@map("employee_personal_info")
 }
 
 model EmergencyContact {
-  id           Int      @id @default(autoincrement())
-  employeeId   Int      @map("employee_id")
-  name         String
-  relationship String
-  mobileNumber String   @map("mobile_number")
-  employee     Employee @relation(fields: [employeeId], references: [id])
+  id         Int      @id @default(autoincrement())
+  employeeId Int      @map("employee_id")
+  ciphertext Bytes
+  employee   Employee @relation(fields: [employeeId], references: [id])
 
   @@map("emergency_contacts")
+}
+
+model PersonalInfoView {
+  id                Int      @id @default(autoincrement())
+  viewerUserId      Int      @map("viewer_user_id")
+  subjectEmployeeId Int      @map("subject_employee_id")
+  viewedAt          DateTime @default(now()) @map("viewed_at") @db.Timestamptz(6)
+  viewer            User     @relation(fields: [viewerUserId], references: [id])
+  subject           Employee @relation(fields: [subjectEmployeeId], references: [id])
+
+  @@index([subjectEmployeeId, viewedAt])
+  @@map("personal_info_views")
 }
 
 model User {
@@ -122,6 +122,8 @@ model User {
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(6)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   employee     Employee  @relation(fields: [employeeId], references: [id])
+
+  personalInfoViews PersonalInfoView[]
 
   @@map("users")
 }
