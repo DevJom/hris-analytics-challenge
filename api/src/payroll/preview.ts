@@ -7,6 +7,8 @@ import {
   type PayPreview,
 } from "./calculator.js";
 
+export class MissingShiftError extends Error {}
+
 const timeOf = (value: Date) => value.toISOString().slice(11, 19);
 
 function storedPay(
@@ -136,8 +138,8 @@ export async function paySummary(periodId: number, employeeId?: number) {
                 ) ?? assignments[0])
               : undefined);
           if (!assignment && employed && !closed) {
-            throw new Error(
-              `Missing shift assignment for employee ${employee.id} on ${date}.`,
+            throw new MissingShiftError(
+              `Assign a shift to employee ${employee.id} on ${date}.`,
             );
           }
           const shift = assignment?.shift;
