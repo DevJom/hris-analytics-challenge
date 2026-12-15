@@ -20,10 +20,13 @@ export function employedDuring(member: Employment, start: Date, end: Date) {
 
 dashboardRouter.get('/dashboard', requireAuth, async (req, res) => {
   const { from, to, departmentId, teamId, personId } = req.query;
+  const ids = [departmentId, teamId, personId];
+  const invalidId = ids.some((id) => id !== undefined &&
+    (typeof id !== 'string' || !/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1));
   const department = departmentId === undefined ? undefined : Number(departmentId);
   if (!validDate(from) || !validDate(to) || from > to || Date.parse(to) - Date.parse(from) > 365 * 86400000
-    || (department !== undefined && (typeof departmentId !== 'string' || !Number.isSafeInteger(department) || department < 1))) {
-    res.status(400).json({ error: 'Use a valid date range of up to 366 days and an optional department ID.' });
+    || invalidId) {
+    res.status(400).json({ error: 'Use a valid date range of up to 366 days and positive integer IDs.' });
     return;
   }
   const scope = await analyticsScope(currentUser(res));
@@ -49,9 +52,9 @@ dashboardRouter.get('/dashboard', requireAuth, async (req, res) => {
   }))).flat();
   const teams = [...new Map(members.map(({ team }) => [team.id, team])).values()]
     .filter(({ id }) => scope.user.role === 'admin' || scope.user.role === 'hr' || scope.leads.some((team) => team.id === id));
-  const selectedTeam = teams.find(({ id }) => String(id) === teamId);
+  const selectedTeam = teams.find(({ id }) => id === Number(teamId));
   const selectedPerson = members.find(({ id, teamId: memberTeam }) =>
-    String(id) === personId && (!selectedTeam || memberTeam === selectedTeam.id));
+    id === Number(personId) && (teamId === undefined || memberTeam === selectedTeam?.id));
   const selectedMembers = members.filter(({ id, teamId: memberTeam }) =>
     selectedPerson ? id === selectedPerson.id : !selectedTeam || memberTeam === selectedTeam.id,
   );

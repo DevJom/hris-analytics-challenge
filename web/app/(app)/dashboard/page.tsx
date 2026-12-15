@@ -69,7 +69,8 @@ const field = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm';
 export default async function DashboardPage({ searchParams }: {
   searchParams: Promise<{ from?: string; to?: string; departmentId?: string; team?: string; person?: string }>;
 }) {
-  const { from = '2026-11-01', to = '2026-11-30', departmentId = '', team, person } = await searchParams;
+  const { from = '2026-11-01', to = '2026-11-30', departmentId: rawDepartment = '', team, person } = await searchParams;
+  const departmentId = /^\d+$/.test(rawDepartment) ? rawDepartment.replace(/^0+(?=\d)/, '') : rawDepartment;
   const query = new URLSearchParams({ from, to });
   if (departmentId) query.set('departmentId', departmentId);
   const apiQuery = new URLSearchParams(query);
@@ -98,6 +99,8 @@ export default async function DashboardPage({ searchParams }: {
         <p className="mt-1 text-sm text-slate-600">Compare chat and activity by team and person. Dates use Philippine time.</p>
       </div>
       <Form action="/dashboard" className="flex flex-wrap items-end gap-3 border-y border-slate-200 py-4">
+        {selectedTeam && <input type="hidden" name="team" value={selectedTeam.id} />}
+        {selectedPerson && <input type="hidden" name="person" value={selectedPerson.id} />}
         <label className="grid gap-1 text-sm">From<input name="from" type="date" defaultValue={from} required className={field} /></label>
         <label className="grid gap-1 text-sm">To<input name="to" type="date" defaultValue={to} required className={field} /></label>
         <label className="grid gap-1 text-sm">Department
@@ -110,6 +113,8 @@ export default async function DashboardPage({ searchParams }: {
         </label>
         <button className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white">Apply filters</button>
       </Form>
+      {report && ((team && !selectedTeam) || (person && !selectedPerson)) &&
+        <p role="status">The previous selection is unavailable with these filters. Showing {selectedTeam?.name ?? 'all matching people'}.</p>}
       {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-red-900">{error}</p>}
       {report && !report.hasActivity && <p className="rounded-md border border-dashed border-slate-300 p-6">No activity in this range. Try different dates or a different department.</p>}
       {report?.hasActivity && <>
