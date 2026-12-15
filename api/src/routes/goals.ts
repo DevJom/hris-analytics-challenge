@@ -44,7 +44,7 @@ goalsRouter.get('/goals', requireAuth, async (req, res) => {
   const ids = [...people.keys()];
   const [goals, daily, inputs] = await Promise.all([
     prisma.goal.findMany({
-      where: { month: first, OR: [{ employeeId: { in: ids } }, { teamId: { in: [...teamNames.keys()] } }] },
+      where: { month: first, OR: [{ teamId: null, employeeId: { in: ids } }, { employeeId: null, teamId: { in: [...teamNames.keys()] } }] },
       include: { kpiMetric: true },
       orderBy: [{ teamId: { sort: 'asc', nulls: 'last' } }, { employeeId: 'asc' }, { kpiMetricId: 'asc' }],
     }),
@@ -71,23 +71,33 @@ goalsRouter.get('/goals', requireAuth, async (req, res) => {
     ` : Promise.resolve([]),
   ]);
 
-  const byEmployee = new Map<number, GoalInputs>(inputs.map(({ id, expectedDays, overtimeSeconds }) =>
-    [id, { totals: pool(daily.filter((row) => row.employeeId === id)), expectedDays, overtimeSeconds }]));
-  const personalActuals = new Map(ids.map((id) => {
-    const input = byEmployee.get(id);
-    return [id, goalActuals(input ? [input] : [])];
-  }));
-  const teamActuals = new Map(teamGoals.map(({ id }) => [id, goalActuals(
-    [...byEmployee].filter(([personId]) => people.get(personId)?.teamId === id).map(([, input]) => input),
-  )]));
+  const workdays = new Map<number, typeof daily>();
+  for (const row of daily) {
+    const rows = workdays.get(row.employeeId) ?? [];
+    rows.push(row);
+    workdays.set(row.employeeId, rows);
+  }
+  const byTeam = new Map<number, GoalInputs[]>();
+  const personalActuals = new Map<number, ReturnType<typeof goalActuals>>();
+  for (const { id, expectedDays, overtimeSeconds } of inputs) {
+    const input = { totals: pool(workdays.get(id) ?? []), expectedDays, overtimeSeconds };
+    personalActuals.set(id, goalActuals([input]));
+    const team = people.get(id)!.teamId;
+    const roster = byTeam.get(team) ?? [];
+    roster.push(input);
+    byTeam.set(team, roster);
+  }
+  const teamActuals = new Map(teamGoals.map(({ id }) => [id, goalActuals(byTeam.get(id) ?? [])]));
+  const empty = goalActuals([]);
 
   res.set('Cache-Control', 'private, no-store').json({
-    teams: teams.map(({ id, name }) => ({ id, name })),
-    goals: goals.map((goal) => {
+    teams,
+    goals: goals.flatMap((goal) => {
       const person = goal.employeeId === null ? undefined : people.get(goal.employeeId);
       const values = goal.teamId === null ? personalActuals.get(goal.employeeId!) : teamActuals.get(goal.teamId);
       const metric = goal.kpiMetric.code as keyof ReturnType<typeof goalActuals>;
-      const actual = values![metric];
+      if (!Object.hasOwn(empty, metric)) return [];
+      const actual = (values ?? empty)[metric];
       const target = Number(goal.target);
       return {
         id: goal.id, teamId: goal.teamId, employeeId: goal.employeeId, target, actual,

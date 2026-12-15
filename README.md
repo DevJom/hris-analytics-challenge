@@ -93,6 +93,10 @@ If a saved filter points to a team outside the available list, the picker shows 
 
 Open Goals and choose a month and team. The API is `GET /goals?month=2026-11&teamId=1`, with the team optional. Employees see their personal goals. Team leads see their own goals plus team and personal goals for teams they lead. HR and admins see every goal.
 
+Teams with no members still appear for HR, admins and their designated lead. Their actuals are zero. Team IDs accept positive decimal integers, including leading zeros. The report skips goals with ambiguous ownership or an unsupported metric.
+
+The seed loader and `npm run db:check` check for exactly one shift assignment per employed day across the reporting window. To exercise missing and overlapping assignments with temporary tables, run `psql -f db/test-assignments.sql` against the test database.
+
 To verify monthly goal calculations and role visibility against the full seed, run `TEST_SEEDED_GOALS=1 npm test -- goals` from `api/` with `DATABASE_URL` exported.
 
 When a goal actual rounds to its target but differs at full precision, the actual shows `<` or `>` to clarify the comparison. Status uses the unrounded value.
