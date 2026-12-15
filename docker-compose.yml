@@ -27,6 +27,7 @@ services:
       target: migrate
     environment:
       DATABASE_URL: *database-url
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD in .env}
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-}
     depends_on:
       db:
@@ -37,7 +38,7 @@ services:
       context: ./api
       target: runtime
     environment:
-      DATABASE_URL: *database-url
+      DATABASE_URL: postgresql://hris_api:${API_DB_PASSWORD:?Set API_DB_PASSWORD in .env}@db:5432/hris
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:-}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     ports:

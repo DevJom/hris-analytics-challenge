@@ -13,10 +13,10 @@ RUN ./node_modules/.bin/prisma generate && npm run build
 
 FROM base AS migrate
 COPY --from=build /app/node_modules ./node_modules
-COPY prisma.config.ts ./
+COPY prisma.config.ts provision-runtime.mjs ./
 COPY prisma/ ./prisma/
 USER node
-CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node provision-runtime.mjs"]
 
 FROM base AS runtime-dependencies
 COPY package*.json ./

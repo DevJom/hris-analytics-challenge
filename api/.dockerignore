@@ -8,3 +8,4 @@
 !src/**
 src/generated/
 **/.env*
+!provision-runtime.mjs
