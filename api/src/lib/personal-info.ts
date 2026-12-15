@@ -1,6 +1,14 @@
 import { prisma } from '../db.js';
 import type { SessionUser } from './auth.js';
 
+export const publicProfile = {
+  id: true, employeeNo: true, firstName: true, lastName: true, workEmail: true,
+  teamId: true, positionId: true, managerId: true, employmentType: true,
+  hireDate: true, endDate: true, status: true,
+  team: { select: { id: true, departmentId: true, name: true, defaultShiftId: true, leadEmployeeId: true } },
+  position: { select: { id: true, title: true, level: true } },
+} as const;
+
 const personalFields = {
   birth_date: 'birthDate', sex: 'sex', civil_status: 'civilStatus', mobile_number: 'mobileNumber',
   personal_email: 'personalEmail', home_address: 'homeAddress', sss_number: 'sssNumber',
@@ -25,10 +33,8 @@ export async function employeeDetail(session: SessionUser, subjectId: number) {
   return prisma.$transaction(async (tx) => {
     const employee = await tx.employee.findUnique({
       where: { id: subjectId },
-      omit: { monthlySalary: true },
-      include: {
-        team: true,
-        position: true,
+      select: {
+        ...publicProfile,
         manager: { select: { id: true, employeeNo: true, firstName: true, lastName: true } },
       },
     });

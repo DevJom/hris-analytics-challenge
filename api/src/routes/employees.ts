@@ -3,7 +3,7 @@ import { prisma } from '../db.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import { dayKey, daysInRange, isDay } from '../lib/dates.js';
 
-import { employeeDetail } from '../lib/personal-info.js';
+import { employeeDetail, publicProfile } from '../lib/personal-info.js';
 
 export const employeesRouter = Router();
 
@@ -22,8 +22,7 @@ employeesRouter.get('/employees', async (req, res) => {
   }
   const employees = await prisma.employee.findMany({
     where,
-    include: { team: true, position: true },
-    omit: { monthlySalary: true },
+    select: publicProfile,
     orderBy: { employeeNo: 'asc' },
   });
   res.json({ data: employees, total: employees.length });
