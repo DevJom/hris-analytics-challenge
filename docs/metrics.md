@@ -2,10 +2,19 @@
 
 Goals use seven metrics. The `kpi_metrics` table lists them. The `goals` table holds a target for each metric, each month, for each team and for each employee.
 
+## Monthly goal results
+
+For time averages, divide pooled seconds by the unit conversion factor times the denominator in one step. This keeps exact targets such as 272,160 seconds over 18 worked days equal to 4.2 hours.
+
+Team count denominators include each team member whose employment overlaps the selected month, including members with zero qualifying events. Results use unrounded values for status. An actual with an empty denominator displays as zero, including average reply time for a subject with no qualifying replies.
+
+When a goal actual rounds to its target but differs at full precision, the actual shows `<` or `>` to clarify the comparison. Status uses the unrounded value.
+
 ## General rules
 
 - **Day.** A day is a calendar date in Philippine time (Asia/Manila, UTC+08:00). For attendance, use the log's `shift_date`. A night shift belongs to the date it starts.
 - **Month.** A month is a calendar month in Philippine time. `goals.month` is the first day of the month.
+- **Shift coverage.** From the earliest to the latest date in pay periods, goal months and attendance shift dates, every employed day must match exactly one assignment, including absences and rest days. Assignment start and end dates are inclusive. An overnight shift uses the assignment on its start date.
 - **Worked day.** A day with an attendance log.
 - **Scheduled day.** A day that is not one of the employee's rest days, from `shift_assignments`.
 - **Team members.** Employees whose `team_id` is the team, counted only for the days they were employed (from `hire_date` to `end_date`).
