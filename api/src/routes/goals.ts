@@ -13,8 +13,8 @@ goalsRouter.get('/goals', requireAuth, async (req, res) => {
   const { month, teamId } = req.query;
   const teamFilter = teamId === undefined ? undefined : Number(teamId);
   if (typeof month !== 'string' || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)
-    || (teamId !== undefined && (typeof teamId !== 'string' || !Number.isSafeInteger(teamFilter) || teamFilter! < 1))) {
-    res.status(400).json({ error: 'Use /goals?month=YYYY-MM with an optional numeric team ID.' });
+    || (teamId !== undefined && (typeof teamId !== 'string' || !/^\d+$/.test(teamId) || Number(teamId) < 1 || Number(teamId) > 2147483647))) {
+    res.status(400).json({ error: 'Use /goals?month=YYYY-MM with an optional positive integer team ID.' });
     return;
   }
   const scope = await analyticsScope(currentUser(res));
@@ -25,10 +25,15 @@ goalsRouter.get('/goals', requireAuth, async (req, res) => {
 
   const members = scope.members.filter((member) => teamFilter === undefined || teamFilter === member.teamId);
   const people = new Map(members.map((member) => [member.id, member]));
-  const teams = [...new Map(scope.members.map(({ team }) => [team.id, team])).values()];
+  const unrestricted = scope.user.role === 'hr' || scope.user.role === 'admin';
+  const ledIds = new Set(scope.leads.map(({ id }) => id));
+  const teams = await prisma.team.findMany({
+    where: unrestricted ? {} : { id: { in: [...ledIds, ...scope.members.map(({ teamId }) => teamId)] } },
+    select: { id: true, name: true },
+    orderBy: { id: 'asc' },
+  });
   const teamGoals = teams.filter(({ id }) =>
-    (teamFilter === undefined || teamFilter === id)
-      && (scope.user.role === 'hr' || scope.user.role === 'admin' || scope.leads.some((lead) => lead.id === id)),
+    (teamFilter === undefined || teamFilter === id) && (unrestricted || ledIds.has(id)),
   );
   const teamNames = new Map(teamGoals.map((team) => [team.id, team.name]));
   const first = new Date(`${month}-01T00:00:00Z`);

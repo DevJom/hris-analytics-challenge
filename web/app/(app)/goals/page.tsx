@@ -21,7 +21,8 @@ const field = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm';
 export default async function GoalsPage({ searchParams }: {
   searchParams: Promise<{ month?: string; teamId?: string }>;
 }) {
-  const { month = '2026-11', teamId = '' } = await searchParams;
+  const { month = '2026-11', teamId: rawTeam = '' } = await searchParams;
+  const teamId = String(rawTeam).replace(/^0+(?=\d+$)/, '');
   const query = new URLSearchParams({ month });
   if (teamId) query.set('teamId', teamId);
   let report: { goals: Goal[]; teams: { id: number; name: string }[] } | undefined;
