@@ -10,3 +10,10 @@ it('keeps an unavailable team distinct from the all option', async () => {
   const html = renderToStaticMarkup(await GoalsPage({ searchParams: Promise.resolve({ teamId: '999' }) }));
   expect(html).toMatch(/<option[^>]*selected[^>]*>Unavailable team<[/]option>/);
 });
+
+it('selects the canonical team for a zero-padded ID', async () => {
+  vi.mocked(api).mockResolvedValueOnce({ goals: [], teams: [{ id: 1, name: 'Support' }] });
+  const html = renderToStaticMarkup(await GoalsPage({ searchParams: Promise.resolve({ teamId: '001' }) }));
+  expect(api).toHaveBeenLastCalledWith('/goals?month=2026-11&teamId=1');
+  expect(html).toMatch(/<option[^>]*selected[^>]*>Support<[/]option>/);
+});
