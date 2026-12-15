@@ -1,8 +1,20 @@
 import { once } from 'node:events';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { signToken, type Role } from '../src/lib/auth.js';
+import { publicProfile } from '../src/lib/personal-info.js';
+
+const fields = [
+  'id', 'employeeNo', 'firstName', 'lastName', 'workEmail', 'teamId', 'positionId',
+  'managerId', 'employmentType', 'hireDate', 'endDate', 'status', 'team', 'position',
+].sort();
+
+it('limits directory and detail profiles to public fields', () => {
+  expect(Object.keys(publicProfile).sort()).toEqual(fields);
+  expect(Object.keys(publicProfile.team.select).sort()).toEqual(['defaultShiftId', 'departmentId', 'id', 'leadEmployeeId', 'name']);
+  expect(Object.keys(publicProfile.position.select).sort()).toEqual(['id', 'level', 'title']);
+});
 
 it.skipIf(!process.env.TEST_SEEDED_PII)('encrypts both tables and audits only permitted HTTP views', async () => {
   process.env.JWT_SECRET ??= 'test-only-signing-material';
@@ -46,6 +58,8 @@ it.skipIf(!process.env.TEST_SEEDED_PII)('encrypts both tables and audits only pe
       expect('monthlySalary' in body).toBe(false);
       expect('personalInfo' in body).toBe(mode !== 'none');
       expect('emergencyContacts' in body).toBe(mode !== 'none');
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      if (mode === 'none') expect(Object.keys(body).sort()).toEqual([...fields, 'manager'].sort());
       if (mode !== 'none') {
         const pattern = mode === 'full' ? /^\d{2}-\d{7}-\d$/ : /^\*{2}-\*{7}-\d$/;
         expect(pattern.test(body.personalInfo.sssNumber)).toBe(true);
@@ -61,7 +75,19 @@ it.skipIf(!process.env.TEST_SEEDED_PII)('encrypts both tables and audits only pe
     expect(directory.status).toBe(200);
     const result = await directory.json();
     expect(result.data.length).toBeGreaterThan(0);
-    expect(result.data.every((row: object) => !('personalInfo' in row) && !('monthlySalary' in row))).toBe(true);
+    for (const row of result.data) expect(Object.keys(row).sort()).toEqual(fields);
+
+    const original = process.env.PII_ENCRYPTION_KEY!;
+    vi.stubEnv('PII_ENCRYPTION_KEY', (original.startsWith('0') ? '1' : '0') + original.slice(1));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const failed = await request(`/employees/${otherTeam.employeeId}`, hr);
+      expect(failed.status).toBe(500);
+      expect(await failed.json()).toEqual({ error: 'Something went wrong.' });
+    } finally {
+      log.mockRestore();
+      vi.unstubAllEnvs();
+    }
     expect(await prisma.personalInfoView.count()).toBe(start + 4);
 
     const [storage] = await prisma.$queryRaw<{ personal: boolean; contacts: boolean }[]>`
