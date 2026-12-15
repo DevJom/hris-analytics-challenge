@@ -35,3 +35,20 @@ it('uses the API selection and shows individual trend totals', async () => {
   expect(html).toContain('Daily trend · Ana');
   expect(html.match(/Restricted app min \/ member/g)).toHaveLength(1);
 });
+
+it('submits the selected team and person with edited dates and normalizes the department', async () => {
+  vi.mocked(api).mockResolvedValueOnce({ ...report, selectedPerson: report.people[0], trendPerMember: false });
+  const searchParams = Promise.resolve({ from: '2026-11-03', departmentId: '02', team: '1', person: '3' });
+  const html = renderToStaticMarkup(await DashboardPage({ searchParams }));
+  expect(html).toMatch(/name="team"[^>]*value="1"/);
+  expect(html).toMatch(/name="person"[^>]*value="3"/);
+  expect(html).not.toContain('Unavailable department');
+  expect(api).toHaveBeenCalledWith('/dashboard?from=2026-11-03&to=2026-11-30&departmentId=2&teamId=1&personId=3');
+});
+
+it('reports and drops a person excluded by the new filters', async () => {
+  vi.mocked(api).mockResolvedValueOnce(report);
+  const html = renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({ team: '1', person: '99' }) }));
+  expect(html).toContain('previous selection is unavailable');
+  expect(html).not.toContain('name="person"');
+});

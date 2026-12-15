@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { dashboardValues, dailyMetrics, emptyTotals, groupValues, pool } from '../src/analytics/metrics.js';
 import { employedDuring } from '../src/routes/dashboard.js';
@@ -33,6 +33,8 @@ it('includes hire and end dates and excludes days outside employment', () => {
   expect(employedDuring(member, endDate, after)).toBe(true);
   expect(employedDuring(member, after, after)).toBe(false);
 });
+
+vi.hoisted(() => vi.stubEnv('JWT_SECRET', 'dashboard-tests-only'));
 
 it.skipIf(!process.env.TEST_SEEDED_ANALYTICS)('checks Manila boundaries, reply eligibility, roles and filter timing', async () => {
   const server = createApp().listen(0, '127.0.0.1');
