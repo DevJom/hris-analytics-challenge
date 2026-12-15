@@ -329,6 +329,7 @@ model Message {
   replies          Message[]                @relation("Replies")
   restrictedEvents RestrictedMessageEvent[]
 
+  @@index([senderId, sentAt])
   @@map("messages")
 }
 
@@ -357,6 +358,7 @@ model IdlePeriod {
   reason     String
   employee   Employee @relation(fields: [employeeId], references: [id])
 
+  @@index([employeeId, startedAt])
   @@map("idle_periods")
 }
 

@@ -6,6 +6,7 @@ Goals use seven metrics. The `kpi_metrics` table lists them. The `goals` table h
 
 - **Day.** A day is a calendar date in Philippine time (Asia/Manila, UTC+08:00). For attendance, use the log's `shift_date`. A night shift belongs to the date it starts.
 - **Month.** A month is a calendar month in Philippine time. `goals.month` is the first day of the month.
+- **Shift coverage.** From the earliest to the latest date in pay periods, goal months and attendance shift dates, every employed day must match exactly one assignment, including absences and rest days. Assignment start and end dates are inclusive. An overnight shift uses the assignment on its start date.
 - **Worked day.** A day with an attendance log.
 - **Scheduled day.** A day that is not one of the employee's rest days, from `shift_assignments`.
 - **Team members.** Employees whose `team_id` is the team, counted only for the days they were employed (from `hire_date` to `end_date`).
@@ -50,3 +51,12 @@ The total `duration_seconds` ÷ 60 of `app_usage` rows with category `restricted
 ### Approved overtime hours (`approved_overtime_hours`, hours, lower is better)
 
 The total length (end_at − start_at) of overtime requests with status `approved`, by `shift_date`.
+
+
+## Team performance dashboard
+
+Messages sent count stored message rows by Manila send date. Chat moderation and app usage follow the goal definitions. Reply averages pool qualifying replies for the scope. Active and idle totals use the shift's Manila start date, including overnight shifts. A missing clock-out uses the scheduled shift end. Each idle period that starts while clocked in counts in full.
+
+The people table includes anyone employed for at least one day of the selected range. Hire and end dates are inclusive. A team’s restricted message count and restricted app minutes are averages per eligible member, including members with zero events. For the range, count each eligible member once. For a daily group trend, use only members employed on that day. With no eligible members, both restricted metrics display a dash. Individual rows and individual trends show totals for employed days.
+
+Messages sent, active hours and idle hours are totals. Reply time pools qualifying replies before dividing. Goal tracking in Issue #4 also uses the daily query’s worked-day and late-day counts. The dashboard runs independently of the goals feature.

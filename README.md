@@ -74,6 +74,16 @@ Clone your fork first. Run every command from the repo's root folder unless a st
 
 7. Open <http://localhost:3000> and sign in with a test account below.
 
+## Team performance
+
+If a saved filter points to a department outside the available list, the picker shows “Unavailable department”. Choose another option and apply the filters.
+
+Use Dashboard to filter by a Philippine date range and department. Select a team or person to see its daily trend. Applying filters keeps that selection when available and announces when the filters exclude it. Team and group trends show restricted messages and restricted app minutes per member. Individual rows show totals. The range includes anyone employed during it, and each trend day uses that day’s roster. See [dashboard metrics](docs/metrics.md#team-performance-dashboard). The API is `GET /dashboard?from=2026-11-01&to=2026-11-30&departmentId=1`, with the department optional. HR and admins see all teams, team leads see teams they lead and their own activity, and employees see their own activity.
+
+The seed loader and `npm run db:check` check for exactly one shift assignment per employed day across the reporting window. To exercise missing and overlapping assignments with temporary tables, run `psql -f db/test-assignments.sql` against the test database.
+
+To check dashboard boundaries and request times against the full seed, run `TEST_SEEDED_ANALYTICS=1 npm test -- dashboard` from `api/` with `DATABASE_URL` exported. The query limits each sender’s messages and replies to their employment dates using Manila midnight boundaries.
+
 ## Test accounts
 
 Every employee can sign in with their work email. All accounts use the same password: `Kalinaw2026!`
