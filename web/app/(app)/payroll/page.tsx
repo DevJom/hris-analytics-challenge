@@ -53,6 +53,12 @@ export default async function PayrollPage({ searchParams }: {
         <p role="alert" className="mt-4 rounded-md border border-slate-200 bg-white p-4">Payroll access is limited to HR and admins.</p>
       </section>;
     }
+    if (!periods.length) {
+      return <section className="space-y-4">
+        <h1 className="text-2xl font-semibold">Payroll</h1>
+        <p role="alert">Pay periods could not load. <a className="underline" href="/payroll">Retry loading pay periods</a></p>
+      </section>;
+    }
     error = cause instanceof ApiError && cause.status === 409 ? cause.message : 'Payroll could not load. Choose a pay period and try again.';
   }
 
