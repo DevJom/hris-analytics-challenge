@@ -24,9 +24,9 @@ authRouter.post('/auth/login', async (req, res) => {
 });
 
 authRouter.get('/auth/me', requireAuth, async (_req, res) => {
-  const { userId } = currentUser(res);
+  const { userId, employeeId } = currentUser(res);
   const user = await prisma.user.findUnique({ where: { id: userId }, include: { employee: employeeSummary } });
-  if (!user) {
+  if (!user?.isActive || user.employeeId !== employeeId) {
     res.status(401).json({ error: 'Sign in first.' });
     return;
   }
