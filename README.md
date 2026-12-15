@@ -31,11 +31,19 @@ These ports must be free: `5433` (database), `4000` (API) and `3000` (web).
 
 Clone your fork first. Run every command from the repo's root folder unless a step says otherwise.
 
-1. Create the API settings file and generate a personal information key once:
+**Upgrading an existing database**
+
+Back up the database first. Keep its original Compose project name and volume. Skip step 1. In the root `.env`, set `POSTGRES_PASSWORD` to the current password for the `hris` role. Preserve `JWT_SECRET` and the exact `PII_ENCRYPTION_KEY` from your previous settings. Generate an independent secret with `openssl rand -hex 32` for each missing value only on a previously unencrypted installation. If records are encrypted, recover the original key before continuing.
+
+Continue with steps 2 and 3. Skip step 4 because it clears existing records. Changing the environment alone cannot rotate database credentials.
+
+**Fresh installation**
+
+1. Generate local secrets in the root `.env` once. Preserve the file while the database volume exists.
 
    ```sh
-   if [ ! -e api/.env ]; then
-     (umask 077; cp api/.env.example api/.env; printf '\nPII_ENCRYPTION_KEY=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >> api/.env)
+   if [ ! -e .env ]; then
+     (umask 077; printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\nPII_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
    fi
    ```
 
@@ -120,12 +128,12 @@ The API runs at <http://localhost:4000>. Send the token from `/auth/login` in an
 You may want to run the API on your machine while you work on it.
 
 1. Stop the API container: `docker compose stop api`
-2. In `api/.env`, change `@db:5432` to `@localhost:5433`.
+2. Copy `api/.env.example` to `api/.env` for local development. Substitute the root `.env` database password in `DATABASE_URL` and copy the same JWT and PII secrets.
 3. In `api/`, run `npm install`, then `npm run dev`.
 
 ### Connect to the database
 
-Use any PostgreSQL client with host `localhost`, port `5433`, database `hris`, user `hris`, password `hris_password`.
+Use any PostgreSQL client with host `localhost`, port `5433`, database `hris`, user `hris`, password from the root `.env`.
 Or run `docker compose exec db psql -U hris -d hris`.
 
 ## Documentation
@@ -140,11 +148,15 @@ Or run `docker compose exec db psql -U hris -d hris`.
 
 The directory returns work profile fields. Employee detail includes full personal and emergency contact information for HR and for employees viewing their own record. Admins see masked fields for every employee. Team leads see masked fields for teams where `teams.lead_employee_id` identifies them as lead. Membership alone does not grant access. Other detail requests return the work profile. The employee directory does not expose salary.
 
-The API refuses to start with a missing or malformed key. Keep `PII_ENCRYPTION_KEY` in an environment secret store or restricted local `api/.env`. Use the same 64-hex-character key for the API, migration and seed. Before upgrading an existing database, configure the key and an independent JWT secret, then restart with migrations enabled. The migration encrypts the existing fields and rewrites the affected tables. Historical backups, WAL and storage snapshots may still hold historical plaintext. Treat them as sensitive. Use a trusted database and TLS for remote database connections because pgcrypto decrypts server-side. Preserve the key across restarts and restore it with the database. Changing it independently of the ciphertext prevents reads.
+The API refuses to start with a missing or malformed key. Keep `PII_ENCRYPTION_KEY` in an environment secret store or restricted root `.env`. Use the same 64-hex-character key for the API, migration and seed. Before upgrading an existing database, configure the key and an independent JWT secret, then restart with migrations enabled. The migration encrypts the existing fields and rewrites the affected tables. Historical backups, WAL and storage snapshots may still hold historical plaintext. Treat them as sensitive. Use a trusted database and TLS for remote database connections because pgcrypto decrypts server-side. Preserve the key across restarts and restore it with the database. Changing it independently of the ciphertext prevents reads.
 
 The seed loader stages the synthetic CSV rows in temporary tables and persists ciphertext. Each successful detail response with sensitive fields records the viewer, subject and timestamp. Seed reload is destructive and resets the audit log along with the seeded users.
 
 On a disposable encrypted seed, run `TEST_SEEDED_PII=1 npm test -- personal-info` from `api/` with the matching `DATABASE_URL` and `PII_ENCRYPTION_KEY` exported.
+
+Compose requires all three secrets. Prisma checks the key before deploying migrations. If an earlier attempt left P3009, inspect migration status and the database first. Only if the encryption migration failed and fully rolled back (both tables retain their original columns, neither has ciphertext, and no audit table exists), restore the correct configuration and run `npx prisma migrate resolve --rolled-back 20260602000000_encrypt_personal_info` from `api/` with the local database settings above. Retry step 2. For partial changes restore the backup or reconcile the schema before retrying.
+
+The seed passes the key in a temporary database connection setting. Keep connection options private and disable SQL bind parameter logging for API sessions because decryption uses bound keys. If a previous seed exposed a key in logs, restrict those logs and plan a verified re-encryption before retiring the key.
 
 Start the API before reseeding. The loader compares the seed key fingerprint with the running API before clearing data. If they differ, check for an exported shell override and verify the original key before recreating the API. The employee detail route reads both team memberships, personal data and the audit write in one repeatable-read transaction.
 

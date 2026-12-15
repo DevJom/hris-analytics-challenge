@@ -5,21 +5,30 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: hris
-      POSTGRES_PASSWORD: hris_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: hris
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db:/seed:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hris", "-d", "hris"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   api:
     build: ./api
-    env_file: ./api/.env
+    environment:
+      DATABASE_URL: postgresql://hris:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/hris
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?Set PII_ENCRYPTION_KEY in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     ports:
       - "4000:4000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:
